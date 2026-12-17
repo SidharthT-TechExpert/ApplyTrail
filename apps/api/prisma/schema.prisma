@@ -1,0 +1,431 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum StatusCategory {
+  SAVED
+  IN_PROGRESS
+  INTERVIEW
+  OFFER
+  REJECTED
+  WITHDRAWN
+  CLOSED
+}
+
+enum WorkMode {
+  REMOTE
+  HYBRID
+  ONSITE
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACT
+  INTERNSHIP
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum InterviewType {
+  HR_SCREENING
+  RECRUITER_CALL
+  TECHNICAL
+  CODING_ASSESSMENT
+  MANAGERIAL
+  FINAL
+  OTHER
+}
+
+enum InterviewOutcome {
+  UPCOMING
+  PENDING
+  PASSED
+  FAILED
+  CANCELLED
+  RESCHEDULED
+}
+
+enum ReminderType {
+  FOLLOW_UP
+  NO_RESPONSE
+  INTERVIEW_24H
+  INTERVIEW_1H
+  POST_INTERVIEW
+  CUSTOM
+}
+
+enum ReminderStatus {
+  PENDING
+  COMPLETED
+  SNOOZED
+  CANCELLED
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  BROWSER_PUSH
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+  READ
+}
+
+enum ImportExportType {
+  CSV_IMPORT
+  CSV_EXPORT
+  FULL_BACKUP
+  FULL_RESTORE
+}
+
+enum ImportExportStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id                String        @id @default(uuid()) @db.Uuid
+  email             String        @unique
+  passwordHash      String        @map("password_hash")
+  role              UserRole      @default(USER)
+  accountStatus     AccountStatus @default(ACTIVE) @map("account_status")
+  tokenVersion      Int           @default(0) @map("token_version")
+  passwordChangedAt DateTime?     @map("password_changed_at")
+  timezone          String        @default("Asia/Kolkata")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  companies         Company[]
+  jobSources        JobSource[]
+  statuses          ApplicationStatus[]
+  applications      Application[]
+  statusChanges     ApplicationStatusHistory[]
+  reminders         Reminder[]
+  notifications     Notification[]
+  pushSubscriptions PushSubscription[]
+  tags              Tag[]
+  auditLogs         AuditLog[]
+  importExportJobs  ImportExportJob[]
+  preference        UserPreference?
+
+  @@map("users")
+}
+
+model Company {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  name      String
+  website   String?
+  logoUrl   String?  @map("logo_url")
+  location  String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications Application[]
+
+  @@index([userId])
+  @@index([userId, name])
+  @@map("companies")
+}
+
+model JobSource {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  name      String
+  isDefault Boolean  @default(false) @map("is_default")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications Application[]
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("job_sources")
+}
+
+model ApplicationStatus {
+  id         String         @id @default(uuid()) @db.Uuid
+  userId     String?        @map("user_id") @db.Uuid
+  name       String
+  slug       String
+  category   StatusCategory
+  color      String
+  sortOrder  Int            @map("sort_order")
+  isSystem   Boolean        @default(false) @map("is_system")
+  isTerminal Boolean        @default(false) @map("is_terminal")
+  isActive   Boolean        @default(true) @map("is_active")
+
+  user                User?                      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications        Application[]
+  previousHistoryRows ApplicationStatusHistory[] @relation("PreviousStatus")
+  newHistoryRows      ApplicationStatusHistory[] @relation("NewStatus")
+
+  @@unique([userId, slug])
+  @@unique([userId, name])
+  @@index([userId, sortOrder])
+  @@index([slug])
+  @@map("application_statuses")
+}
+
+model Application {
+  id              String          @id @default(uuid()) @db.Uuid
+  userId          String          @map("user_id") @db.Uuid
+  companyId       String          @map("company_id") @db.Uuid
+  jobTitle        String          @map("job_title")
+  jobUrl          String?         @map("job_url")
+  canonicalJobUrl String?         @map("canonical_job_url")
+  location        String?
+  workMode        WorkMode?       @map("work_mode")
+  employmentType  EmploymentType? @map("employment_type")
+  salaryMin       Int?            @map("salary_min")
+  salaryMax       Int?            @map("salary_max")
+  salaryCurrency  String?         @map("salary_currency")
+  experienceLevel String?         @map("experience_level")
+  jobDescription  String?         @map("job_description")
+  jobSourceId     String?         @map("job_source_id") @db.Uuid
+  currentStatusId String          @map("current_status_id") @db.Uuid
+  appliedAt       DateTime?       @map("applied_at")
+  priority        Priority        @default(MEDIUM)
+  notes           String?
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+  statusChangedAt DateTime        @default(now()) @map("status_changed_at")
+  archivedAt      DateTime?       @map("archived_at")
+  deletedAt       DateTime?       @map("deleted_at")
+
+  user          User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company       Company                    @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  jobSource     JobSource?                 @relation(fields: [jobSourceId], references: [id], onDelete: SetNull)
+  currentStatus ApplicationStatus          @relation(fields: [currentStatusId], references: [id], onDelete: Restrict)
+  statusHistory ApplicationStatusHistory[]
+  interviews    Interview[]
+  reminders     Reminder[]
+  tags          ApplicationTag[]
+
+  @@index([userId])
+  @@index([companyId])
+  @@index([jobSourceId])
+  @@index([currentStatusId])
+  @@index([appliedAt])
+  @@index([statusChangedAt])
+  @@index([createdAt])
+  @@index([userId, appliedAt])
+  @@index([userId, currentStatusId])
+  @@index([userId, archivedAt, deletedAt, statusChangedAt])
+  @@index([userId, canonicalJobUrl])
+  @@map("applications")
+}
+
+model ApplicationStatusHistory {
+  id               String   @id @default(uuid()) @db.Uuid
+  applicationId    String   @map("application_id") @db.Uuid
+  previousStatusId String?  @map("previous_status_id") @db.Uuid
+  newStatusId      String   @map("new_status_id") @db.Uuid
+  changedByUserId  String?  @map("changed_by_user_id") @db.Uuid
+  notes            String?
+  changedAt        DateTime @default(now()) @map("changed_at")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  application    Application        @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  previousStatus ApplicationStatus? @relation("PreviousStatus", fields: [previousStatusId], references: [id], onDelete: Restrict)
+  newStatus      ApplicationStatus  @relation("NewStatus", fields: [newStatusId], references: [id], onDelete: Restrict)
+  changedByUser  User?              @relation(fields: [changedByUserId], references: [id], onDelete: SetNull)
+
+  @@index([applicationId, changedAt])
+  @@index([changedByUserId])
+  @@map("application_status_history")
+}
+
+model Interview {
+  id                 String           @id @default(uuid()) @db.Uuid
+  applicationId      String           @map("application_id") @db.Uuid
+  roundName          String           @map("round_name")
+  interviewType      InterviewType    @map("interview_type")
+  scheduledAt        DateTime         @map("scheduled_at")
+  durationMinutes    Int              @default(60) @map("duration_minutes")
+  timezone           String           @default("Asia/Kolkata")
+  meetingUrl         String?          @map("meeting_url")
+  interviewerName    String?          @map("interviewer_name")
+  interviewerDetails String?          @map("interviewer_details")
+  preparationNotes   String?          @map("preparation_notes")
+  questionsToPrepare String?          @map("questions_to_prepare")
+  outcome            InterviewOutcome @default(UPCOMING)
+  feedback           String?
+  followUpNotes      String?          @map("follow_up_notes")
+  createdAt          DateTime         @default(now()) @map("created_at")
+  updatedAt          DateTime         @updatedAt @map("updated_at")
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  reminders   Reminder[]
+
+  @@index([applicationId, scheduledAt])
+  @@index([scheduledAt])
+  @@map("interviews")
+}
+
+model Reminder {
+  id            String         @id @default(uuid()) @db.Uuid
+  userId        String         @map("user_id") @db.Uuid
+  applicationId String         @map("application_id") @db.Uuid
+  interviewId   String?        @map("interview_id") @db.Uuid
+  type          ReminderType
+  title         String
+  message       String?
+  dueAt         DateTime       @map("due_at")
+  status        ReminderStatus @default(PENDING)
+  completedAt   DateTime?      @map("completed_at")
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  interview   Interview?  @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, dueAt])
+  @@index([applicationId])
+  @@index([dueAt])
+  @@map("reminders")
+}
+
+model Notification {
+  id        String              @id @default(uuid()) @db.Uuid
+  userId    String              @map("user_id") @db.Uuid
+  type      String
+  title     String
+  message   String
+  channel   NotificationChannel
+  status    NotificationStatus  @default(PENDING)
+  readAt    DateTime?           @map("read_at")
+  createdAt DateTime            @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt])
+  @@index([createdAt])
+  @@map("notifications")
+}
+
+model PushSubscription {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  endpoint  String
+  publicKey String   @map("public_key")
+  authKey   String   @map("auth_key")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, endpoint])
+  @@index([userId])
+  @@map("push_subscriptions")
+}
+
+model Tag {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  name      String
+  color     String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications ApplicationTag[]
+
+  @@unique([userId, name])
+  @@index([userId])
+  @@map("tags")
+}
+
+model ApplicationTag {
+  applicationId String @map("application_id") @db.Uuid
+  tagId         String @map("tag_id") @db.Uuid
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  tag         Tag         @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([applicationId, tagId])
+  @@index([tagId])
+  @@map("application_tags")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String
+  entityType  String   @map("entity_type")
+  entityId    String?  @map("entity_id")
+  outcome     String?
+  ipAddress   String?  @map("ip_address")
+  userAgent   String?  @map("user_agent")
+  metadata    Json?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  actorUser User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt])
+  @@index([action, createdAt])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model ImportExportJob {
+  id            String             @id @default(uuid()) @db.Uuid
+  userId        String             @map("user_id") @db.Uuid
+  type          ImportExportType
+  status        ImportExportStatus @default(PENDING)
+  resultSummary Json?              @map("result_summary")
+  errorSummary  Json?              @map("error_summary")
+  createdAt     DateTime           @default(now()) @map("created_at")
+  completedAt   DateTime?          @map("completed_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status])
+  @@map("import_export_jobs")
+}
+
+model UserPreference {
+  id                      String   @id @default(uuid()) @db.Uuid
+  userId                  String   @unique @map("user_id") @db.Uuid
+  defaultReminderDays     Int      @default(5) @map("default_reminder_days")
+  notificationPreferences Json     @default("{}") @map("notification_preferences")
+  dashboardPreferences    Json     @default("{}") @map("dashboard_preferences")
+  timezone                String   @default("Asia/Kolkata")
+  createdAt               DateTime @default(now()) @map("created_at")
+  updatedAt               DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_preferences")
+}
