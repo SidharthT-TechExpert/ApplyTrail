@@ -12,5 +12,6 @@ module.exports = {
   testEnvironment: 'node',
   moduleNameMapper: {
     '^@jobtrack/shared$': '<rootDir>/../../../packages/shared/src/index.ts',
+    '^(\\.{1,2}/.*)\\.js$': '$1',
   },
 };

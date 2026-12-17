@@ -55,6 +55,19 @@ describe('validateEnvironment', () => {
     ).toThrow(/required in production/);
   });
 
+  it('rejects .local BOOTSTRAP_ADMIN_EMAIL in production', () => {
+    expect(() =>
+      validateEnvironment({
+        ...validDevEnv,
+        NODE_ENV: 'production',
+        APP_URL: 'https://app.jobtrack.dev',
+        API_URL: 'https://api.jobtrack.dev',
+        CORS_ORIGINS: 'https://app.jobtrack.dev',
+        BOOTSTRAP_ADMIN_EMAIL: 'owner@jobtrack.local',
+      }),
+    ).toThrow(/\.local/);
+  });
+
   it('rejects wildcard or invalid CORS_ORIGINS and invalid DB schemes', () => {
     expect(() =>
       validateEnvironment({

@@ -156,6 +156,12 @@ export function validateEnvironment(config: Record<string, unknown>): Environmen
     );
   }
 
+  if (validated.BOOTSTRAP_ADMIN_EMAIL !== undefined && validated.NODE_ENV === 'production') {
+    if (validated.BOOTSTRAP_ADMIN_EMAIL.trim().toLowerCase().endsWith('.local')) {
+      throw new Error('Production environment cannot use a .local BOOTSTRAP_ADMIN_EMAIL');
+    }
+  }
+
   if (validated.BOOTSTRAP_ADMIN_PASSWORD !== undefined) {
     const trimmedPwd = validated.BOOTSTRAP_ADMIN_PASSWORD.trim();
     if (trimmedPwd.length < 12) {
