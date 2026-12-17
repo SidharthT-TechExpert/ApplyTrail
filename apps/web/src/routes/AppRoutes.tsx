@@ -1,4 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { ApplicationDetailPage } from '@/features/applications/ApplicationDetailPage';
+import { ApplicationsPage } from '@/features/applications/ApplicationsPage';
+import { KanbanBoardPage } from '@/features/applications/KanbanBoardPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import {
   AdminOverviewPage,
@@ -19,8 +22,9 @@ export function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<UserLayout />}>
           <Route index element={<WorkspaceOverviewPage />} />
-          <Route path="applications" element={<PhasePlaceholderPage title="Applications" />} />
-          <Route path="kanban" element={<PhasePlaceholderPage title="Kanban Board" />} />
+          <Route path="applications" element={<ApplicationsPage />} />
+          <Route path="applications/:id" element={<ApplicationDetailPage />} />
+          <Route path="kanban" element={<KanbanBoardPage />} />
           <Route path="interviews" element={<PhasePlaceholderPage title="Interviews" />} />
           <Route path="reminders" element={<PhasePlaceholderPage title="Follow-ups" />} />
           <Route path="analytics" element={<PhasePlaceholderPage title="Analytics" />} />
