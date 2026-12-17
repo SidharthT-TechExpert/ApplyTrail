@@ -1,0 +1,11 @@
+node_modules
+dist
+build
+coverage
+.turbo
+.vite
+*.tsbuildinfo
+playwright-report
+test-results
+pnpm-lock.yaml
+.agents/
