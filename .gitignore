@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build & TypeScript artifacts
+dist/
+build/
+.turbo/
+.vite/
+*.tsbuildinfo
+
+# Environment & local secrets
+.env
+.env.*
+!.env.example
+.env.accounts.local
+
+# Logs & caches
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.eslintcache
+
+# Testing & coverage
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Local AI agent runtime state & private task files
+.agents/tasks/
+.agents/pipeline-state.md
+.agents/*.local.md
+.agents/.env*
+*.local.md
+
+# OS & editor artifacts
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+*.swo
