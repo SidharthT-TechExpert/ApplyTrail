@@ -1,4 +1,4 @@
-import { StatusCategory } from './enums';
+import { StatusCategory } from './enums.js';
 
 export const DEFAULT_TIMEZONE = 'Asia/Kolkata';
 
