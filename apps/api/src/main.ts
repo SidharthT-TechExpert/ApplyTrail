@@ -10,6 +10,10 @@ import { AppModule } from './app.module';
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
+  const expressApp = app.getHttpAdapter().getInstance() as {
+    set?: (k: string, v: unknown) => void;
+  };
+  expressApp.set?.('trust proxy', 1);
   const configService = app.get(ConfigService);
   const logger = new Logger('Bootstrap');
 
