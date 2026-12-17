@@ -8,9 +8,15 @@ import { RolesGuard } from './common/guards/roles.guard';
 import configuration from './config/configuration';
 import { validateEnvironment } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
+import { ApplicationStatusesModule } from './modules/application-statuses/application-statuses.module';
+import { ApplicationsModule } from './modules/applications/applications.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { CompaniesModule } from './modules/companies/companies.module';
 import { HealthModule } from './modules/health/health.module';
+import { JobSourcesModule } from './modules/job-sources/job-sources.module';
+import { StatusHistoryModule } from './modules/status-history/status-history.module';
+import { TagsModule } from './modules/tags/tags.module';
 import { UsersModule } from './modules/users/users.module';
 import { QueueModule } from './queues/queue.module';
 import { RedisModule } from './redis/redis.module';
@@ -28,6 +34,12 @@ import { RedisModule } from './redis/redis.module';
     AuditModule,
     UsersModule,
     AuthModule,
+    CompaniesModule,
+    JobSourcesModule,
+    ApplicationStatusesModule,
+    TagsModule,
+    ApplicationsModule,
+    StatusHistoryModule,
     HealthModule,
   ],
   providers: [
