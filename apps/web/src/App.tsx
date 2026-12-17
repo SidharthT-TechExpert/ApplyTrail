@@ -1,10 +1,17 @@
-import { DEFAULT_TIMEZONE } from '@jobtrack/shared';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { BrowserRouter } from 'react-router-dom';
+import { ThemeProvider } from '@/components/theme/ThemeProvider';
+import { queryClient } from '@/lib/query-client';
+import { AppRoutes } from '@/routes/AppRoutes';
 
 export default function App() {
   return (
-    <main className="min-h-screen bg-background p-6 text-foreground">
-      <h1 className="text-xl font-semibold">JobTrack</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Timezone: {DEFAULT_TIMEZONE}</p>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider>
+        <BrowserRouter>
+          <AppRoutes />
+        </BrowserRouter>
+      </ThemeProvider>
+    </QueryClientProvider>
   );
 }
