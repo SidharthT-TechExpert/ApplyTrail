@@ -17,7 +17,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "pnpm -r test",
+    "test": "pnpm --filter @jobtrack/shared test && pnpm --filter @jobtrack/api test && pnpm --filter @jobtrack/web test",
     "db:generate": "pnpm --filter @jobtrack/api db:generate",
     "db:migrate": "pnpm --filter @jobtrack/api db:migrate",
     "db:seed": "pnpm --filter @jobtrack/api db:seed",
