@@ -19,6 +19,7 @@
     --accent-foreground: 222 47% 11%;
     --destructive: 0 72% 48%;
     --destructive-foreground: 210 40% 98%;
+    --destructive-text: 0 72% 38%;
     --border: 214 25% 88%;
     --input: 215 16% 56%;
     --ring: 221 83% 47%;
@@ -41,6 +42,7 @@
     --accent-foreground: 210 30% 96%;
     --destructive: 0 72% 48%;
     --destructive-foreground: 210 40% 98%;
+    --destructive-text: 0 84% 72%;
     --border: 222 20% 20%;
     --input: 215 20% 45%;
     --ring: 217 91% 60%;

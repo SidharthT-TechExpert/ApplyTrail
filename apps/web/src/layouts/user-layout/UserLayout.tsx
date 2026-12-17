@@ -1,3 +1,4 @@
+import { UserRole } from '@jobtrack/shared';
 import {
   BarChart3,
   Bell,
@@ -7,10 +8,13 @@ import {
   Kanban,
   LayoutDashboard,
   Settings,
+  Shield,
 } from 'lucide-react';
 import { AppSidebarShell, type NavItemConfig } from '@/components/shared/AppSidebarShell';
+import { HeaderUserActions } from '@/components/shared/HeaderUserActions';
+import { useAuth } from '@/hooks/use-auth';
 
-const USER_NAV_ITEMS: readonly NavItemConfig[] = [
+const BASE_USER_NAV_ITEMS: readonly NavItemConfig[] = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/applications', label: 'Applications', icon: Briefcase },
   { to: '/kanban', label: 'Kanban Board', icon: Kanban },
@@ -22,12 +26,20 @@ const USER_NAV_ITEMS: readonly NavItemConfig[] = [
 ];
 
 export function UserLayout() {
+  const { user } = useAuth();
+
+  const navItems: readonly NavItemConfig[] =
+    user?.role === UserRole.ADMIN
+      ? [...BASE_USER_NAV_ITEMS, { to: '/admin', label: 'Admin', icon: Shield }]
+      : BASE_USER_NAV_ITEMS;
+
   return (
     <AppSidebarShell
       brandSlot={<span className="text-base font-semibold tracking-tight">JobTrack</span>}
       headerTitle="Application Workspace"
+      headerActionsSlot={<HeaderUserActions />}
       navAriaLabel="Workspace navigation"
-      navItems={USER_NAV_ITEMS}
+      navItems={navItems}
     />
   );
 }

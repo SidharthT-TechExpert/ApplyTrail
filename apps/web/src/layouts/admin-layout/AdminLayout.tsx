@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AppSidebarShell, type NavItemConfig } from '@/components/shared/AppSidebarShell';
+import { HeaderUserActions } from '@/components/shared/HeaderUserActions';
 import { Badge } from '@/components/ui/badge';
 
 const ADMIN_NAV_ITEMS: readonly NavItemConfig[] = [
@@ -37,6 +38,7 @@ export function AdminLayout() {
         </div>
       }
       headerTitle="Platform Administration"
+      headerActionsSlot={<HeaderUserActions />}
       navAriaLabel="Admin navigation"
       navItems={ADMIN_NAV_ITEMS}
       footerSlot={

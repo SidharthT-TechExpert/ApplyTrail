@@ -15,6 +15,7 @@ export interface NavItemConfig {
 interface AppSidebarShellProps {
   brandSlot: ReactNode;
   headerTitle: string;
+  headerActionsSlot?: ReactNode;
   navAriaLabel: string;
   navItems: readonly NavItemConfig[];
   footerSlot?: ReactNode;
@@ -24,6 +25,7 @@ interface AppSidebarShellProps {
 export function AppSidebarShell({
   brandSlot,
   headerTitle,
+  headerActionsSlot,
   navAriaLabel,
   navItems,
   footerSlot,
@@ -117,7 +119,10 @@ export function AppSidebarShell({
             </Button>
             <h1 className="text-sm font-semibold">{headerTitle}</h1>
           </div>
-          <ThemeToggle />
+          <div className="flex items-center gap-2">
+            {headerActionsSlot}
+            <ThemeToggle />
+          </div>
         </header>
 
         <main className="flex-1 p-4 md:p-6">
