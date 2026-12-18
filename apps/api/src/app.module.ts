@@ -10,6 +10,7 @@ import { validateEnvironment } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
 import { ApplicationStatusesModule } from './modules/application-statuses/application-statuses.module';
 import { ApplicationsModule } from './modules/applications/applications.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -52,6 +53,7 @@ import { RedisModule } from './redis/redis.module';
     DashboardModule,
     AnalyticsModule,
     ImportExportModule,
+    AdminModule,
     HealthModule,
   ],
   providers: [
