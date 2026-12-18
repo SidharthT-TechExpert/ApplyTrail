@@ -3,6 +3,7 @@ import type { AccountStatus, UserRole } from '../constants/enums.js';
 export interface AuthUser {
   id: string;
   email: string;
+  fullName?: string | null;
   role: UserRole;
   accountStatus: AccountStatus;
   timezone: string;
@@ -13,11 +14,18 @@ export interface AuthUser {
 export interface LoginRequest {
   email: string;
   password: string;
+  rememberMe?: boolean;
 }
 
 export interface RegisterRequest {
+  fullName?: string;
   email: string;
   password: string;
+  timezone?: string;
+}
+
+export interface UpdateProfileRequest {
+  fullName?: string;
   timezone?: string;
 }
 
