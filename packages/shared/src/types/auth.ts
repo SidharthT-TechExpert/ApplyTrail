@@ -15,6 +15,16 @@ export interface LoginRequest {
   password: string;
 }
 
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  timezone?: string;
+}
+
+export interface AuthConfigResponse {
+  publicRegistrationEnabled: boolean;
+}
+
 export interface ChangePasswordRequest {
   currentPassword: string;
   newPassword: string;
