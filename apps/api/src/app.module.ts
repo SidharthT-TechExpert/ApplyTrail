@@ -16,6 +16,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { CompaniesModule } from './modules/companies/companies.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { HealthModule } from './modules/health/health.module';
+import { ImportExportModule } from './modules/import-export/import-export.module';
 import { InterviewsModule } from './modules/interviews/interviews.module';
 import { JobSourcesModule } from './modules/job-sources/job-sources.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
@@ -50,6 +51,7 @@ import { RedisModule } from './redis/redis.module';
     NotificationsModule,
     DashboardModule,
     AnalyticsModule,
+    ImportExportModule,
     HealthModule,
   ],
   providers: [

@@ -22,8 +22,8 @@ async function bootstrap(): Promise<void> {
 
   app.use(helmet());
   app.use(cookieParser(configService.getOrThrow<string>('cookieSecret')));
-  app.use(json({ limit: '2mb' }));
-  app.use(urlencoded({ extended: true, limit: '2mb' }));
+  app.use(json({ limit: '4mb' }));
+  app.use(urlencoded({ extended: true, limit: '4mb' }));
 
   const corsOrigins = configService.getOrThrow<string[]>('corsOrigins');
   app.enableCors({
