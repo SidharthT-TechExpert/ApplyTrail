@@ -1,7 +1,17 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { AuditAction, type AuthUser, type UserRole } from '@jobtrack/shared';
+import {
+  AuditAction,
+  type AuthConfigResponse,
+  type AuthUser,
+  DEFAULT_JOB_SOURCES,
+  DEFAULT_REMINDER_SETTINGS,
+  DEFAULT_TIMEZONE,
+  type UserRole,
+} from '@jobtrack/shared';
 import {
   BadRequestException,
+  ConflictException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
@@ -9,7 +19,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
-import { AccountStatus } from '@prisma/client';
+import { AccountStatus, UserRole as PrismaUserRole } from '@prisma/client';
 import * as argon2 from 'argon2';
 import type {
   AuthenticatedUser,
@@ -22,10 +32,12 @@ import { UsersService } from '../users/users.service';
 import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_SECONDS } from './auth.cookies';
 import type { ChangePasswordDto } from './dto/change-password.dto';
 import type { LoginDto } from './dto/login.dto';
+import type { RegisterDto } from './dto/register.dto';
 
 const LOGIN_WINDOW_SECONDS = 15 * 60;
 const MAX_IP_ATTEMPTS = 20;
 const MAX_ACCOUNT_ATTEMPTS = 10;
+const MAX_REGISTER_IP_ATTEMPTS = 10;
 const DUMMY_ARGON2_HASH =
   '$argon2id$v=19$m=65536,t=3,p=4$c29tZXNhbHRmb3JkdW1teQ$q4sX0P2qH7m9k6bR1xL5zN8wT3yV2uC4aF6eG8hJ0kM';
 
@@ -54,6 +66,162 @@ export class AuthService {
 
   generateCsrfToken(): string {
     return randomBytes(32).toString('hex');
+  }
+
+  getAuthConfig(): AuthConfigResponse {
+    return {
+      publicRegistrationEnabled: Boolean(
+        this.configService.get<boolean>('publicRegistrationEnabled'),
+      ),
+    };
+  }
+
+  async register(dto: RegisterDto, meta: RequestMetadata): Promise<SessionTokensResult> {
+    if (!this.configService.get<boolean>('publicRegistrationEnabled')) {
+      throw new ForbiddenException('Public registration is currently disabled');
+    }
+
+    const regAttempts = Number(
+      (await this.redis.incrWithTtl(`auth:reg:rl:ip:${meta.ipAddress}`, LOGIN_WINDOW_SECONDS)) ?? 0,
+    );
+    if (regAttempts > MAX_REGISTER_IP_ATTEMPTS) {
+      throw new HttpException(
+        'Too many signup attempts. Please try again later.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    if (dto.password.trim().length < 12) {
+      throw new BadRequestException('Password must be at least 12 non-whitespace characters');
+    }
+
+    const timezone =
+      dto.timezone?.trim() || this.configService.get<string>('timezone') || DEFAULT_TIMEZONE;
+    try {
+      Intl.DateTimeFormat(undefined, { timeZone: timezone });
+    } catch {
+      throw new BadRequestException('Invalid IANA timezone identifier');
+    }
+
+    const email = dto.email.trim().toLowerCase();
+    const existing = await this.prisma.user.findUnique({
+      where: { email },
+      select: { id: true },
+    });
+    if (existing) {
+      throw new ConflictException('An account with this email already exists');
+    }
+
+    const passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
+
+    let createdUser: {
+      id: string;
+      email: string;
+      role: PrismaUserRole;
+      accountStatus: AccountStatus;
+      tokenVersion: number;
+      timezone: string;
+      createdAt: Date;
+      updatedAt: Date;
+    };
+
+    try {
+      createdUser = await this.prisma.$transaction(async (tx) => {
+        const created = await tx.user.create({
+          data: {
+            email,
+            passwordHash,
+            role: PrismaUserRole.USER,
+            accountStatus: AccountStatus.ACTIVE,
+            timezone,
+          },
+          select: {
+            id: true,
+            email: true,
+            role: true,
+            accountStatus: true,
+            tokenVersion: true,
+            timezone: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        });
+
+        await tx.userPreference.create({
+          data: {
+            userId: created.id,
+            timezone,
+            defaultReminderDays: DEFAULT_REMINDER_SETTINGS.followUpAfterApplyDays,
+            notificationPreferences: {
+              inApp: true,
+              email: true,
+              browserPush: false,
+              followUpAfterApplyDays: DEFAULT_REMINDER_SETTINGS.followUpAfterApplyDays,
+              noResponseDays: DEFAULT_REMINDER_SETTINGS.noResponseDays,
+              interviewReminderHoursBefore: [
+                ...DEFAULT_REMINDER_SETTINGS.interviewReminderHoursBefore,
+              ],
+            },
+            dashboardPreferences: {
+              theme: 'system',
+              defaultDateRange: 'last_30_days',
+            },
+          },
+        });
+
+        await tx.jobSource.createMany({
+          data: DEFAULT_JOB_SOURCES.map((name) => ({
+            userId: created.id,
+            name,
+            isDefault: true,
+          })),
+          skipDuplicates: true,
+        });
+
+        return created;
+      });
+    } catch (error: unknown) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        (error as { code?: string }).code === 'P2002'
+      ) {
+        throw new ConflictException('An account with this email already exists');
+      }
+      throw error;
+    }
+
+    const tokens = await this.issueTokenPair(
+      createdUser.id,
+      createdUser.email,
+      createdUser.role as unknown as UserRole,
+      createdUser.tokenVersion,
+    );
+
+    await this.auditService.log({
+      actorUserId: createdUser.id,
+      action: AuditAction.AUTH_REGISTER,
+      entityType: 'User',
+      entityId: createdUser.id,
+      outcome: 'SUCCESS',
+      ipAddress: meta.ipAddress,
+      userAgent: meta.userAgent,
+      metadata: { email: createdUser.email, timezone: createdUser.timezone },
+    });
+
+    return {
+      ...tokens,
+      user: {
+        id: createdUser.id,
+        email: createdUser.email,
+        role: createdUser.role as unknown as UserRole,
+        accountStatus: createdUser.accountStatus as unknown as AuthUser['accountStatus'],
+        timezone: createdUser.timezone,
+        createdAt: createdUser.createdAt.toISOString(),
+        updatedAt: createdUser.updatedAt.toISOString(),
+      },
+    };
   }
 
   async login(dto: LoginDto, meta: RequestMetadata): Promise<SessionTokensResult> {

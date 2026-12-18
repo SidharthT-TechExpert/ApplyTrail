@@ -1,6 +1,7 @@
 import { DEFAULT_TIMEZONE } from '@jobtrack/shared';
 import { plainToInstance, Transform, Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsEmail,
   IsIn,
   IsInt,
@@ -111,6 +112,25 @@ export class EnvironmentVariables {
   @IsString()
   @IsNotEmpty()
   TIMEZONE = DEFAULT_TIMEZONE;
+
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (
+      value === undefined ||
+      value === null ||
+      value === '' ||
+      value === false ||
+      value === 'false'
+    ) {
+      return false;
+    }
+    if (value === true || value === 'true') {
+      return true;
+    }
+    return value;
+  })
+  @IsBoolean()
+  PUBLIC_REGISTRATION_ENABLED = false;
 }
 
 const PLACEHOLDER_TOKENS = ['replace-with-', 'changeme'];

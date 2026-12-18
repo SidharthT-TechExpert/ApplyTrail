@@ -17,6 +17,15 @@ describe('validateEnvironment', () => {
     const result = validateEnvironment(validDevEnv);
     expect(result.APP_URL).toBe('http://localhost:5173');
     expect(result.CORS_ORIGINS).toBe('http://localhost:5173');
+    expect(result.PUBLIC_REGISTRATION_ENABLED).toBe(false);
+
+    expect(
+      validateEnvironment({ ...validDevEnv, PUBLIC_REGISTRATION_ENABLED: 'true' })
+        .PUBLIC_REGISTRATION_ENABLED,
+    ).toBe(true);
+    expect(() =>
+      validateEnvironment({ ...validDevEnv, PUBLIC_REGISTRATION_ENABLED: 'not-a-boolean' }),
+    ).toThrow();
   });
 
   it('rejects whitespace-only or identical secrets', () => {

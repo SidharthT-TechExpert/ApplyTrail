@@ -478,7 +478,9 @@ export class AdminService {
     const vapidPriv = this.configService.get<string>('vapid.privateKey');
 
     return {
-      publicRegistrationEnabled: false,
+      publicRegistrationEnabled: Boolean(
+        this.configService.get<boolean>('publicRegistrationEnabled'),
+      ),
       defaultTimezone: this.configService.get<string>('timezone') ?? DEFAULT_TIMEZONE,
       defaultReminderSettings: {
         followUpAfterApplyDays: DEFAULT_REMINDER_SETTINGS.followUpAfterApplyDays,

@@ -13,6 +13,7 @@ export interface AppConfig {
   apiUrl: string;
   corsOrigins: string[];
   timezone: string;
+  publicRegistrationEnabled: boolean;
   email: {
     provider: string;
     apiKey: string;
@@ -48,6 +49,7 @@ export default (): AppConfig => {
     apiUrl: env.API_URL ?? '',
     corsOrigins,
     timezone: env.TIMEZONE,
+    publicRegistrationEnabled: Boolean(env.PUBLIC_REGISTRATION_ENABLED),
     email: {
       provider: env.EMAIL_PROVIDER?.trim() || 'smtp',
       apiKey: env.EMAIL_API_KEY?.trim() || '',

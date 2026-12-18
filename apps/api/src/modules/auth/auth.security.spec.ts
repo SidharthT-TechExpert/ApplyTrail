@@ -1,5 +1,12 @@
 import { AuditAction, UserRole } from '@jobtrack/shared';
-import { HttpException, HttpStatus, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { AccountStatus } from '@prisma/client';
@@ -15,14 +22,29 @@ describe('AuthService Security', () => {
   const refreshSecret = 'b'.repeat(32);
   const jwtService = new JwtService();
 
+  let registrationEnabled = true;
+
   const prisma = {
     user: {
       findUnique: jest.fn(),
       update: jest.fn(),
+      create: jest.fn(),
     },
+    userPreference: {
+      create: jest.fn(),
+    },
+    jobSource: {
+      createMany: jest.fn(),
+    },
+    $transaction: jest.fn((cb: (tx: unknown) => Promise<unknown>) => cb(prisma)),
   } as unknown as PrismaService;
 
   const configService = {
+    get: jest.fn((key: string) => {
+      if (key === 'publicRegistrationEnabled') return registrationEnabled;
+      if (key === 'timezone') return 'Asia/Kolkata';
+      return undefined;
+    }),
     getOrThrow: jest.fn((key: string) =>
       key === 'jwtAccessSecret' ? accessSecret : refreshSecret,
     ),
@@ -52,6 +74,7 @@ describe('AuthService Security', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    registrationEnabled = true;
     (redis.get as jest.Mock).mockResolvedValue(null);
     (redis.incrWithTtl as jest.Mock).mockResolvedValue(1);
     (redis.set as jest.Mock).mockResolvedValue(undefined);
@@ -215,5 +238,85 @@ describe('AuthService Security', () => {
     expect(auditService.log).toHaveBeenCalledWith(
       expect.objectContaining({ action: AuditAction.AUTH_PASSWORD_CHANGED }),
     );
+  });
+
+  it('registers a USER account atomically when public registration is enabled and rejects when disabled or duplicate', async () => {
+    registrationEnabled = false;
+    await expect(
+      service.register(
+        { email: 'new@jobtrack.dev', password: 'StrongSignupPass123!' },
+        { ipAddress: '127.0.0.1', userAgent: 'jest' },
+      ),
+    ).rejects.toThrow(ForbiddenException);
+
+    registrationEnabled = true;
+    (prisma.user.findUnique as jest.Mock).mockResolvedValueOnce({ id: 'existing-user' });
+    await expect(
+      service.register(
+        { email: 'existing@jobtrack.dev', password: 'StrongSignupPass123!' },
+        { ipAddress: '127.0.0.1', userAgent: 'jest' },
+      ),
+    ).rejects.toThrow(ConflictException);
+
+    (prisma.user.findUnique as jest.Mock).mockResolvedValueOnce(null);
+    (prisma.user.create as jest.Mock).mockResolvedValueOnce({
+      id: 'user-registered-1',
+      email: 'newuser@jobtrack.dev',
+      role: UserRole.USER,
+      accountStatus: AccountStatus.ACTIVE,
+      tokenVersion: 0,
+      timezone: 'Asia/Kolkata',
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
+    });
+
+    const created = await service.register(
+      { email: 'NewUser@jobtrack.dev ', password: 'StrongSignupPass123!' },
+      { ipAddress: '127.0.0.1', userAgent: 'jest' },
+    );
+
+    expect(created.user.role).toBe(UserRole.USER);
+    expect(created.user.email).toBe('newuser@jobtrack.dev');
+    expect(created.accessToken).toBeTruthy();
+    expect(prisma.userPreference.create).toHaveBeenCalledTimes(1);
+    expect(prisma.jobSource.createMany).toHaveBeenCalledTimes(1);
+    expect(auditService.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: AuditAction.AUTH_REGISTER,
+        actorUserId: 'user-registered-1',
+        outcome: 'SUCCESS',
+      }),
+    );
+
+    registrationEnabled = false;
+    expect(service.getAuthConfig()).toEqual({ publicRegistrationEnabled: false });
+    registrationEnabled = true;
+    expect(service.getAuthConfig()).toEqual({ publicRegistrationEnabled: true });
+
+    await expect(
+      service.register(
+        { email: 'spaces@jobtrack.dev', password: '            ' },
+        { ipAddress: '127.0.0.1', userAgent: 'jest' },
+      ),
+    ).rejects.toThrow(BadRequestException);
+
+    await expect(
+      service.register(
+        {
+          email: 'badtz@jobtrack.dev',
+          password: 'StrongSignupPass123!',
+          timezone: 'Invalid/Timezone_Name',
+        },
+        { ipAddress: '127.0.0.1', userAgent: 'jest' },
+      ),
+    ).rejects.toThrow(BadRequestException);
+
+    (redis.incrWithTtl as jest.Mock).mockResolvedValueOnce(11);
+    await expect(
+      service.register(
+        { email: 'ratelimited@jobtrack.dev', password: 'StrongSignupPass123!' },
+        { ipAddress: '127.0.0.1', userAgent: 'jest' },
+      ),
+    ).rejects.toMatchObject({ status: HttpStatus.TOO_MANY_REQUESTS });
   });
 });

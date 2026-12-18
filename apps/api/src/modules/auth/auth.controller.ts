@@ -1,4 +1,9 @@
-import type { AuthResponse, CsrfResponse, LogoutResponse } from '@jobtrack/shared';
+import type {
+  AuthConfigResponse,
+  AuthResponse,
+  CsrfResponse,
+  LogoutResponse,
+} from '@jobtrack/shared';
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -16,6 +21,7 @@ import {
 import { AuthService } from './auth.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
+import { RegisterDto } from './dto/register.dto';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -49,6 +55,35 @@ export class AuthController {
       maxAge: REFRESH_TOKEN_TTL_SECONDS * 1000,
     });
     return { csrfToken };
+  }
+
+  @Public()
+  @Get('config')
+  @ApiOperation({
+    summary: 'Return public authentication capabilities (e.g. registration enabled)',
+  })
+  getConfig(): AuthConfigResponse {
+    return this.authService.getAuthConfig();
+  }
+
+  @Public()
+  @Post('register')
+  @HttpCode(HttpStatus.CREATED)
+  @ApiOperation({ summary: 'Register a new user account when public registration is enabled' })
+  async register(
+    @Body() dto: RegisterDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<AuthResponse> {
+    const result = await this.authService.register(dto, this.extractRequestMeta(req));
+    setAuthCookies(
+      res,
+      result.accessToken,
+      result.refreshToken,
+      result.csrfToken,
+      this.isProduction(),
+    );
+    return { user: result.user };
   }
 
   @Public()
