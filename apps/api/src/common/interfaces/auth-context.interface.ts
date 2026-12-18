@@ -16,6 +16,7 @@ export interface JwtTokenPayload {
   tokenVersion: number;
   jti: string;
   type: 'access' | 'refresh';
+  persistent?: boolean;
   exp?: number;
   iat?: number;
 }

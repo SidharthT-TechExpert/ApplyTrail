@@ -78,6 +78,7 @@ async function main(): Promise<void> {
     update: {},
     create: {
       email,
+      fullName: 'Workspace Owner',
       passwordHash,
       role: UserRole.ADMIN,
       accountStatus: AccountStatus.ACTIVE,

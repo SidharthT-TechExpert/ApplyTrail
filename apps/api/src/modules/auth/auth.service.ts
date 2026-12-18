@@ -46,6 +46,7 @@ export interface SessionTokensResult {
   accessToken: string;
   refreshToken: string;
   csrfToken: string;
+  persistent: boolean;
 }
 
 export interface RequestMetadata {
@@ -117,6 +118,7 @@ export class AuthService {
     let createdUser: {
       id: string;
       email: string;
+      fullName?: string | null;
       role: PrismaUserRole;
       accountStatus: AccountStatus;
       tokenVersion: number;
@@ -125,11 +127,14 @@ export class AuthService {
       updatedAt: Date;
     };
 
+    const fullName = dto.fullName?.trim() || null;
+
     try {
       createdUser = await this.prisma.$transaction(async (tx) => {
         const created = await tx.user.create({
           data: {
             email,
+            fullName,
             passwordHash,
             role: PrismaUserRole.USER,
             accountStatus: AccountStatus.ACTIVE,
@@ -138,6 +143,7 @@ export class AuthService {
           select: {
             id: true,
             email: true,
+            fullName: true,
             role: true,
             accountStatus: true,
             tokenVersion: true,
@@ -212,15 +218,8 @@ export class AuthService {
 
     return {
       ...tokens,
-      user: {
-        id: createdUser.id,
-        email: createdUser.email,
-        role: createdUser.role as unknown as UserRole,
-        accountStatus: createdUser.accountStatus as unknown as AuthUser['accountStatus'],
-        timezone: createdUser.timezone,
-        createdAt: createdUser.createdAt.toISOString(),
-        updatedAt: createdUser.updatedAt.toISOString(),
-      },
+      persistent: true,
+      user: this.toAuthUser(createdUser),
     };
   }
 
@@ -233,6 +232,7 @@ export class AuthService {
       select: {
         id: true,
         email: true,
+        fullName: true,
         passwordHash: true,
         role: true,
         accountStatus: true,
@@ -267,11 +267,13 @@ export class AuthService {
     }
 
     await this.clearAttemptCounters(email, meta.ipAddress);
+    const persistent = dto.rememberMe ?? true;
     const tokens = await this.issueTokenPair(
       user.id,
       user.email,
       user.role as unknown as UserRole,
       user.tokenVersion,
+      persistent,
     );
 
     await this.auditService.log({
@@ -286,15 +288,8 @@ export class AuthService {
 
     return {
       ...tokens,
-      user: {
-        id: user.id,
-        email: user.email,
-        role: user.role as unknown as UserRole,
-        accountStatus: user.accountStatus as unknown as AuthUser['accountStatus'],
-        timezone: user.timezone,
-        createdAt: user.createdAt.toISOString(),
-        updatedAt: user.updatedAt.toISOString(),
-      },
+      persistent,
+      user: this.toAuthUser(user),
     };
   }
 
@@ -335,6 +330,7 @@ export class AuthService {
       select: {
         id: true,
         email: true,
+        fullName: true,
         role: true,
         accountStatus: true,
         tokenVersion: true,
@@ -354,11 +350,13 @@ export class AuthService {
 
     await this.revokeJti(payload.jti, payload.exp, REFRESH_TOKEN_TTL_SECONDS);
 
+    const persistent = payload.persistent ?? true;
     const tokens = await this.issueTokenPair(
       user.id,
       user.email,
       user.role as unknown as UserRole,
       user.tokenVersion,
+      persistent,
     );
 
     await this.auditService.log({
@@ -374,15 +372,8 @@ export class AuthService {
 
     return {
       ...tokens,
-      user: {
-        id: user.id,
-        email: user.email,
-        role: user.role as unknown as UserRole,
-        accountStatus: user.accountStatus as unknown as AuthUser['accountStatus'],
-        timezone: user.timezone,
-        createdAt: user.createdAt.toISOString(),
-        updatedAt: user.updatedAt.toISOString(),
-      },
+      persistent,
+      user: this.toAuthUser(user),
     };
   }
 
@@ -465,6 +456,7 @@ export class AuthService {
       select: {
         id: true,
         email: true,
+        fullName: true,
         role: true,
         accountStatus: true,
         tokenVersion: true,
@@ -495,15 +487,8 @@ export class AuthService {
 
     return {
       ...tokens,
-      user: {
-        id: updated.id,
-        email: updated.email,
-        role: updated.role as unknown as UserRole,
-        accountStatus: updated.accountStatus as unknown as AuthUser['accountStatus'],
-        timezone: updated.timezone,
-        createdAt: updated.createdAt.toISOString(),
-        updatedAt: updated.updatedAt.toISOString(),
-      },
+      persistent: true,
+      user: this.toAuthUser(updated),
     };
   }
 
@@ -511,11 +496,34 @@ export class AuthService {
     return this.usersService.getPublicProfile(userId);
   }
 
+  private toAuthUser(user: {
+    id: string;
+    email: string;
+    fullName?: string | null;
+    role: PrismaUserRole | UserRole;
+    accountStatus: AccountStatus | AuthUser['accountStatus'];
+    timezone: string;
+    createdAt: Date;
+    updatedAt: Date;
+  }): AuthUser {
+    return {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName ?? null,
+      role: user.role as unknown as UserRole,
+      accountStatus: user.accountStatus as unknown as AuthUser['accountStatus'],
+      timezone: user.timezone,
+      createdAt: user.createdAt.toISOString(),
+      updatedAt: user.updatedAt.toISOString(),
+    };
+  }
+
   private async issueTokenPair(
     userId: string,
     email: string,
     role: UserRole,
     tokenVersion: number,
+    persistent = true,
   ): Promise<{ accessToken: string; refreshToken: string; csrfToken: string }> {
     const accessPayload: JwtTokenPayload = {
       sub: userId,
@@ -532,6 +540,7 @@ export class AuthService {
       tokenVersion,
       jti: randomUUID(),
       type: 'refresh',
+      persistent,
     };
 
     const [accessToken, refreshToken] = await Promise.all([

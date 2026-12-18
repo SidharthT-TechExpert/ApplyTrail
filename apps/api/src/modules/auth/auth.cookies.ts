@@ -12,6 +12,7 @@ export function setAuthCookies(
   refreshToken: string,
   csrfToken: string,
   isProduction: boolean,
+  persistent = true,
 ): void {
   const baseHttpOnlyOptions: CookieOptions = {
     httpOnly: true,
@@ -22,13 +23,13 @@ export function setAuthCookies(
 
   res.cookie(ACCESS_COOKIE_NAME, accessToken, {
     ...baseHttpOnlyOptions,
-    maxAge: ACCESS_TOKEN_TTL_SECONDS * 1000,
+    ...(persistent ? { maxAge: ACCESS_TOKEN_TTL_SECONDS * 1000 } : {}),
   });
 
   res.cookie(REFRESH_COOKIE_NAME, refreshToken, {
     ...baseHttpOnlyOptions,
     path: '/api/v1/auth',
-    maxAge: REFRESH_TOKEN_TTL_SECONDS * 1000,
+    ...(persistent ? { maxAge: REFRESH_TOKEN_TTL_SECONDS * 1000 } : {}),
   });
 
   res.cookie(CSRF_COOKIE_NAME, csrfToken, {
@@ -36,7 +37,7 @@ export function setAuthCookies(
     secure: isProduction,
     sameSite: 'lax',
     path: '/',
-    maxAge: REFRESH_TOKEN_TTL_SECONDS * 1000,
+    ...(persistent ? { maxAge: REFRESH_TOKEN_TTL_SECONDS * 1000 } : {}),
   });
 }
 

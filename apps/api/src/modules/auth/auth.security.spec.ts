@@ -262,6 +262,7 @@ describe('AuthService Security', () => {
     (prisma.user.create as jest.Mock).mockResolvedValueOnce({
       id: 'user-registered-1',
       email: 'newuser@jobtrack.dev',
+      fullName: 'Jane Doe',
       role: UserRole.USER,
       accountStatus: AccountStatus.ACTIVE,
       tokenVersion: 0,
@@ -271,11 +272,16 @@ describe('AuthService Security', () => {
     });
 
     const created = await service.register(
-      { email: 'NewUser@jobtrack.dev ', password: 'StrongSignupPass123!' },
+      {
+        fullName: '  Jane Doe ',
+        email: 'NewUser@jobtrack.dev ',
+        password: 'StrongSignupPass123!',
+      },
       { ipAddress: '127.0.0.1', userAgent: 'jest' },
     );
 
     expect(created.user.role).toBe(UserRole.USER);
+    expect(created.user.fullName).toBe('Jane Doe');
     expect(created.user.email).toBe('newuser@jobtrack.dev');
     expect(created.accessToken).toBeTruthy();
     expect(prisma.userPreference.create).toHaveBeenCalledTimes(1);

@@ -102,6 +102,7 @@ export class AuthController {
       result.refreshToken,
       result.csrfToken,
       this.isProduction(),
+      dto.rememberMe ?? true,
     );
     return { user: result.user };
   }
@@ -122,6 +123,7 @@ export class AuthController {
       result.refreshToken,
       result.csrfToken,
       this.isProduction(),
+      result.persistent,
     );
     return { user: result.user };
   }

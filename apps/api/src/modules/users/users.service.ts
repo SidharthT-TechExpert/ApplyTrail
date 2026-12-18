@@ -27,6 +27,7 @@ export class UsersService {
       select: {
         id: true,
         email: true,
+        fullName: true,
         role: true,
         accountStatus: true,
         timezone: true,
@@ -42,6 +43,7 @@ export class UsersService {
     return {
       id: user.id,
       email: user.email,
+      fullName: user.fullName ?? null,
       role: user.role as unknown as UserRole,
       accountStatus: user.accountStatus as unknown as AuthUser['accountStatus'],
       timezone: user.timezone,
@@ -59,11 +61,13 @@ export class UsersService {
       const user = await tx.user.update({
         where: { id: userId },
         data: {
+          ...(dto.fullName !== undefined ? { fullName: dto.fullName || null } : {}),
           ...(dto.timezone ? { timezone: dto.timezone } : {}),
         },
         select: {
           id: true,
           email: true,
+          fullName: true,
           role: true,
           accountStatus: true,
           timezone: true,
@@ -87,12 +91,16 @@ export class UsersService {
       action: AuditAction.USER_PROFILE_UPDATED,
       entityType: 'User',
       entityId: userId,
-      metadata: { timezone: updated.timezone },
+      metadata: {
+        timezone: updated.timezone,
+        fullNameUpdated: dto.fullName !== undefined,
+      },
     });
 
     return {
       id: updated.id,
       email: updated.email,
+      fullName: updated.fullName ?? null,
       role: updated.role as unknown as UserRole,
       accountStatus: updated.accountStatus as unknown as AuthUser['accountStatus'],
       timezone: updated.timezone,

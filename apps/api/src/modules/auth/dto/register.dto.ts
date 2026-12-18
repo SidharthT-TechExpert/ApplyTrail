@@ -3,6 +3,13 @@ import { Transform } from 'class-transformer';
 import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class RegisterDto {
+  @ApiPropertyOptional({ example: 'John Doe' })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  fullName?: string;
+
   @ApiProperty({ example: 'candidate@example.com' })
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsEmail()
