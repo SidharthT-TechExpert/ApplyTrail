@@ -4,7 +4,7 @@ All endpoints are served under `/api/v1`. OpenAPI/Swagger documentation is mount
 
 ## Authentication & Request Conventions
 
-- **Authentication:** HTTP-only `access_token` and `refresh_token` cookies set on `POST /api/v1/auth/login`.
+- **Authentication:** HTTP-only `access_token` and `refresh_token` cookies set on `POST /api/v1/auth/login` and `POST /api/v1/auth/register` (and rotated on `POST /api/v1/auth/refresh` and `POST /api/v1/auth/change-password`).
 - **CSRF Protection:** State-changing requests (`POST`, `PATCH`, `PUT`, `DELETE`) require the `X-CSRF-Token` header obtained from `GET /api/v1/auth/csrf` / CSRF cookie.
 - **Validation:** All DTOs enforce `whitelist: true` and `forbidNonWhitelisted: true`.
 
@@ -13,6 +13,8 @@ All endpoints are served under `/api/v1`. OpenAPI/Swagger documentation is mount
 ### Auth & User Preferences
 
 - `GET /auth/csrf` — Issue CSRF token cookie + token payload.
+- `GET /auth/config` — Public auth capability status (`publicRegistrationEnabled`).
+- `POST /auth/register` — Self-registration (`USER` role, Argon2id hash, starter job sources/preferences) when `PUBLIC_REGISTRATION_ENABLED=true`.
 - `POST /auth/login` — Rate-limited credential login with Argon2id verification.
 - `POST /auth/logout` — Clears auth cookies, bumps `tokenVersion` in DB/Redis, records audit event.
 - `POST /auth/refresh` — Rotates access/refresh cookies if `tokenVersion` is still valid.
