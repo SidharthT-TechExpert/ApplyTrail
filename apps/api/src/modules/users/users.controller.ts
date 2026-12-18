@@ -1,8 +1,9 @@
-import type { AuthUser } from '@jobtrack/shared';
+import type { AuthUser, UserPreferencesResponse } from '@jobtrack/shared';
 import { Body, Controller, Get, Patch } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { AuthenticatedUser } from '../../common/interfaces/auth-context.interface';
+import { UpdateUserPreferencesDto } from './dto/update-preferences.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { UsersService } from './users.service';
 
@@ -24,5 +25,24 @@ export class UsersController {
     @Body() dto: UpdateProfileDto,
   ): Promise<AuthUser> {
     return this.usersService.updateProfile(user.id, dto);
+  }
+
+  @Get('me/preferences')
+  @ApiOperation({
+    summary: 'Get authenticated user reminder, timezone, and notification preferences',
+  })
+  getPreferences(@CurrentUser() user: AuthenticatedUser): Promise<UserPreferencesResponse> {
+    return this.usersService.getPreferences(user.id);
+  }
+
+  @Patch('me/preferences')
+  @ApiOperation({
+    summary: 'Update authenticated user reminder, timezone, and notification preferences',
+  })
+  updatePreferences(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateUserPreferencesDto,
+  ): Promise<UserPreferencesResponse> {
+    return this.usersService.updatePreferences(user.id, dto);
   }
 }

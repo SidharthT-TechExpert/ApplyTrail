@@ -14,7 +14,10 @@ import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CompaniesModule } from './modules/companies/companies.module';
 import { HealthModule } from './modules/health/health.module';
+import { InterviewsModule } from './modules/interviews/interviews.module';
 import { JobSourcesModule } from './modules/job-sources/job-sources.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
+import { RemindersModule } from './modules/reminders/reminders.module';
 import { StatusHistoryModule } from './modules/status-history/status-history.module';
 import { TagsModule } from './modules/tags/tags.module';
 import { UsersModule } from './modules/users/users.module';
@@ -40,6 +43,9 @@ import { RedisModule } from './redis/redis.module';
     TagsModule,
     ApplicationsModule,
     StatusHistoryModule,
+    InterviewsModule,
+    RemindersModule,
+    NotificationsModule,
     HealthModule,
   ],
   providers: [
