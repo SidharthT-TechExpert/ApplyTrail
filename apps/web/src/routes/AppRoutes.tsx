@@ -14,6 +14,7 @@ import { ApplicationDetailPage } from '@/features/applications/ApplicationDetail
 import { ApplicationsPage } from '@/features/applications/ApplicationsPage';
 import { KanbanBoardPage } from '@/features/applications/KanbanBoardPage';
 import { LoginPage } from '@/features/auth/LoginPage';
+import { RegisterPage } from '@/features/auth/RegisterPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { ImportExportPage } from '@/features/import-export/ImportExportPage';
 import { InterviewsPage } from '@/features/interviews/InterviewsPage';
@@ -28,6 +29,7 @@ export function AppRoutes() {
     <Routes>
       <Route element={<PublicOnlyRoute />}>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
       </Route>
 
       <Route element={<ProtectedRoute />}>

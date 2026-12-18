@@ -72,6 +72,29 @@ async function setupE2EApiBridge(page: Page, initialRole: 'ADMIN' | 'USER' = 'AD
       return json({ csrfToken: 'e2e-csrf-token' });
     }
 
+    if (path === '/auth/config') {
+      return json({ publicRegistrationEnabled: true });
+    }
+
+    if (path === '/auth/register' && method === 'POST') {
+      loggedIn = true;
+      const body = req.postDataJSON() as { email: string; timezone?: string };
+      return json(
+        {
+          user: {
+            id: 'u-registered-1',
+            email: body.email,
+            role: 'USER',
+            accountStatus: 'ACTIVE',
+            timezone: body.timezone ?? 'Asia/Kolkata',
+            createdAt: '2026-12-01T00:00:00.000Z',
+            updatedAt: '2026-12-01T00:00:00.000Z',
+          },
+        },
+        201,
+      );
+    }
+
     if (path === '/auth/login' && method === 'POST') {
       loggedIn = true;
       return json({
@@ -496,6 +519,24 @@ test.describe('JobTrack End-to-End Flows', () => {
 
     await page.goto('/admin');
     await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
+  });
+
+  test('allows new user signup from /login when public registration is enabled', async ({
+    page,
+  }) => {
+    await setupE2EApiBridge(page, 'USER');
+    await page.goto('/login');
+
+    await page.getByRole('link', { name: 'Create an account' }).click();
+    await expect(page.getByRole('heading', { name: 'Create your JobTrack account' })).toBeVisible();
+
+    await page.getByLabel('Email address').fill('candidate@jobtrack.local');
+    await page.getByLabel('Password', { exact: true }).fill('StrongSignupPass123!');
+    await page.getByLabel('Confirm password', { exact: true }).fill('StrongSignupPass123!');
+    await page.getByRole('button', { name: 'Create account' }).click();
+
+    await expect(page.getByText('Personal ATS Workspace')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
   });
 });

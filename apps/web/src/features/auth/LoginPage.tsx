@@ -1,17 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ThemeToggle } from '@/components/theme/ThemeToggle';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { useLogin } from '@/hooks/use-auth';
+import { useAuthConfig, useLogin } from '@/hooks/use-auth';
 import { ApiClientError } from '@/lib/api-client';
 import { type LoginFormValues, loginSchema } from '@/schemas/auth.schema';
 
 export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const authConfig = useAuthConfig();
   const loginMutation = useLogin();
 
   const {
@@ -114,6 +115,18 @@ export function LoginPage() {
               <Button type="submit" className="w-full" disabled={loginMutation.isPending}>
                 {loginMutation.isPending ? 'Signing in...' : 'Sign in'}
               </Button>
+
+              {authConfig.data?.publicRegistrationEnabled === true && (
+                <p className="text-center text-xs text-muted-foreground">
+                  Don&apos;t have an account?{' '}
+                  <Link
+                    to="/register"
+                    className="font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    Create an account
+                  </Link>
+                </p>
+              )}
             </form>
           </CardContent>
         </Card>

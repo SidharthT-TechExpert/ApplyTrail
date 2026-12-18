@@ -1,9 +1,11 @@
 import type {
+  AuthConfigResponse,
   AuthResponse,
   ChangePasswordRequest,
   CsrfResponse,
   LoginRequest,
   LogoutResponse,
+  RegisterRequest,
 } from '@jobtrack/shared';
 import { apiClient } from '@/lib/api-client';
 
@@ -11,8 +13,20 @@ export function fetchCsrfToken(): Promise<CsrfResponse> {
   return apiClient<CsrfResponse>('/auth/csrf', { method: 'GET' });
 }
 
+export function fetchAuthConfig(): Promise<AuthConfigResponse> {
+  return apiClient<AuthConfigResponse>('/auth/config', { method: 'GET' });
+}
+
 export function fetchCurrentUser(): Promise<AuthResponse> {
   return apiClient<AuthResponse>('/auth/me', { method: 'GET' });
+}
+
+export async function registerAccount(payload: RegisterRequest): Promise<AuthResponse> {
+  await fetchCsrfToken();
+  return apiClient<AuthResponse>('/auth/register', {
+    method: 'POST',
+    body: payload,
+  });
 }
 
 export async function loginWithEmail(payload: LoginRequest): Promise<AuthResponse> {

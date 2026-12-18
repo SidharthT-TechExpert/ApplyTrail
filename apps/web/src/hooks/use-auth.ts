@@ -1,12 +1,14 @@
-import type { ChangePasswordRequest, LoginRequest } from '@jobtrack/shared';
+import type { ChangePasswordRequest, LoginRequest, RegisterRequest } from '@jobtrack/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiClientError } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
 import {
   changePassword,
+  fetchAuthConfig,
   fetchCurrentUser,
   loginWithEmail,
   logoutSession,
+  registerAccount,
 } from '@/services/auth.service';
 
 export function useAuth() {
@@ -26,6 +28,26 @@ export function useAuth() {
     error: isUnauthorized ? null : query.error,
     refetch: query.refetch,
   };
+}
+
+export function useAuthConfig() {
+  return useQuery({
+    queryKey: queryKeys.auth.config(),
+    queryFn: fetchAuthConfig,
+    retry: false,
+    staleTime: 60_000,
+  });
+}
+
+export function useRegister() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: RegisterRequest) => registerAccount(payload),
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.auth.me(), data);
+    },
+  });
 }
 
 export function useLogin() {
