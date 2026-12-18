@@ -6,6 +6,7 @@ import { KanbanBoardPage } from '@/features/applications/KanbanBoardPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { AdminOverviewPage, PhasePlaceholderPage } from '@/features/dashboard/OverviewPages';
+import { ImportExportPage } from '@/features/import-export/ImportExportPage';
 import { InterviewsPage } from '@/features/interviews/InterviewsPage';
 import { RemindersPage } from '@/features/reminders/RemindersPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
@@ -29,7 +30,7 @@ export function AppRoutes() {
           <Route path="interviews" element={<InterviewsPage />} />
           <Route path="reminders" element={<RemindersPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
-          <Route path="import-export" element={<PhasePlaceholderPage title="Import / Export" />} />
+          <Route path="import-export" element={<ImportExportPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
 

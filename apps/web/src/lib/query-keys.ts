@@ -60,4 +60,8 @@ export const queryKeys = {
     statusDuration: (filters: Record<string, unknown>) =>
       [...queryKeys.analytics.all, 'status-duration', filters] as const,
   },
+  importExport: {
+    all: ['import-export'] as const,
+    jobs: (page = 1) => [...queryKeys.importExport.all, 'jobs', page] as const,
+  },
 } as const;
