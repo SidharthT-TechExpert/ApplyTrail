@@ -10,9 +10,11 @@ import { validateEnvironment } from './config/env.validation';
 import { DatabaseModule } from './database/database.module';
 import { ApplicationStatusesModule } from './modules/application-statuses/application-statuses.module';
 import { ApplicationsModule } from './modules/applications/applications.module';
+import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { CompaniesModule } from './modules/companies/companies.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { HealthModule } from './modules/health/health.module';
 import { InterviewsModule } from './modules/interviews/interviews.module';
 import { JobSourcesModule } from './modules/job-sources/job-sources.module';
@@ -46,6 +48,8 @@ import { RedisModule } from './redis/redis.module';
     InterviewsModule,
     RemindersModule,
     NotificationsModule,
+    DashboardModule,
+    AnalyticsModule,
     HealthModule,
   ],
   providers: [
