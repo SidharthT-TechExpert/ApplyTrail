@@ -3,6 +3,9 @@ import { StatusCategory } from './enums.js';
 export const DEFAULT_TIMEZONE = 'Asia/Kolkata';
 
 export const DEFAULT_REMINDER_SETTINGS = {
+  inApp: true,
+  email: true,
+  browserPush: false,
   followUpAfterApplyDays: 5,
   noResponseDays: 14,
   interviewReminderHoursBefore: [24, 1] as const,

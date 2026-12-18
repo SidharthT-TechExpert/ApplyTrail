@@ -4,3 +4,4 @@ export * from './constants/audit.js';
 export type * from './types/common.js';
 export type * from './types/auth.js';
 export type * from './types/applications.js';
+export type * from './types/engagement.js';
