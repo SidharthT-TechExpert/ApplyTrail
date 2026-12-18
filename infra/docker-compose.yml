@@ -12,7 +12,7 @@ services:
     volumes:
       - jobtrack_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U postgres -d jobtrack']
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-jobtrack}']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -31,6 +31,50 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  api:
+    profiles: ['app']
+    build:
+      context: ..
+      dockerfile: infra/docker/api.Dockerfile
+    container_name: jobtrack-api
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    ports:
+      - '127.0.0.1:3001:3001'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  worker:
+    profiles: ['app']
+    build:
+      context: ..
+      dockerfile: infra/docker/worker.Dockerfile
+    container_name: jobtrack-worker
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    profiles: ['app']
+    build:
+      context: ..
+      dockerfile: infra/docker/web.Dockerfile
+    container_name: jobtrack-web
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      - api
 
 volumes:
   jobtrack_postgres_data:
