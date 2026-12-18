@@ -50,6 +50,8 @@ export function useCreateInterviewMutation() {
       void qc.invalidateQueries({ queryKey: queryKeys.interviews.all });
       void qc.invalidateQueries({ queryKey: queryKeys.reminders.all });
       void qc.invalidateQueries({ queryKey: queryKeys.applications.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.analytics.all });
     },
   });
 }
@@ -63,6 +65,8 @@ export function useUpdateInterviewMutation() {
       void qc.invalidateQueries({ queryKey: queryKeys.interviews.all });
       void qc.invalidateQueries({ queryKey: queryKeys.reminders.all });
       void qc.invalidateQueries({ queryKey: queryKeys.applications.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.analytics.all });
     },
   });
 }
@@ -75,6 +79,8 @@ export function useDeleteInterviewMutation() {
       void qc.invalidateQueries({ queryKey: queryKeys.interviews.all });
       void qc.invalidateQueries({ queryKey: queryKeys.reminders.all });
       void qc.invalidateQueries({ queryKey: queryKeys.applications.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.analytics.all });
     },
   });
 }
@@ -97,6 +103,7 @@ export function useCreateReminderMutation() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.reminders.all });
       void qc.invalidateQueries({ queryKey: queryKeys.applications.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.dashboard.all });
     },
   });
 }
@@ -108,6 +115,7 @@ export function useUpdateReminderMutation() {
       updateReminder(id, payload),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.reminders.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.dashboard.all });
     },
   });
 }
@@ -118,6 +126,7 @@ export function useCompleteReminderMutation() {
     mutationFn: (id: string) => completeReminder(id),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.reminders.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.dashboard.all });
     },
   });
 }
@@ -129,6 +138,7 @@ export function useSnoozeReminderMutation() {
       snoozeReminder(id, payload),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.reminders.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.dashboard.all });
     },
   });
 }
@@ -139,6 +149,7 @@ export function useDeleteReminderMutation() {
     mutationFn: (id: string) => deleteReminder(id),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.reminders.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.dashboard.all });
     },
   });
 }
@@ -197,6 +208,8 @@ export function useUpdateUserPreferencesMutation() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: queryKeys.preferences.me() });
       void qc.invalidateQueries({ queryKey: queryKeys.auth.me() });
+      void qc.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+      void qc.invalidateQueries({ queryKey: queryKeys.analytics.all });
     },
   });
 }

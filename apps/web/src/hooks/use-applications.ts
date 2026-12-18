@@ -78,6 +78,8 @@ export function useApplicationMutations() {
 
   const invalidateApps = (id?: string) => {
     void qc.invalidateQueries({ queryKey: queryKeys.applications.all });
+    void qc.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+    void qc.invalidateQueries({ queryKey: queryKeys.analytics.all });
     if (id) {
       void qc.invalidateQueries({ queryKey: queryKeys.applications.detail(id) });
       void qc.invalidateQueries({ queryKey: queryKeys.applications.history(id) });

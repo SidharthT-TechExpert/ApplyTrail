@@ -59,6 +59,97 @@ function mockAuthenticatedFetch(options?: { failFirstHealth?: boolean }) {
         ),
       );
     }
+    if (url.includes('/dashboard/overview')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            timezone: 'Asia/Kolkata',
+            summary: {
+              totalApplications: 0,
+              jobsSaved: 0,
+              jobsApplied: 0,
+              applicationsInProgress: 0,
+              interviewsScheduled: 0,
+              upcomingInterviews: 0,
+              offersReceived: 0,
+              rejectedApplications: 0,
+              pendingResponses: 0,
+              followUpsDue: 0,
+              applicationsWithNoResponse: 0,
+              archivedApplications: 0,
+            },
+            conversions: {
+              submittedDenominator: 0,
+              responsesReceived: 0,
+              interviewsObtained: 0,
+              offersReceived: 0,
+              rejectionsReceived: 0,
+              responseRatePct: 0,
+              interviewConversionRatePct: 0,
+              offerConversionRatePct: 0,
+              rejectionRatePct: 0,
+              formulaDefinitions: {
+                denominator: 'd',
+                responseRate: 'r',
+                interviewConversionRate: 'i',
+                offerConversionRate: 'o',
+                rejectionRate: 'rej',
+              },
+            },
+            timing: {
+              avgTimeToFirstResponseDays: null,
+              avgTimeToInterviewDays: null,
+              avgTimeToOfferDays: null,
+            },
+            statusDistribution: [],
+            companyDistribution: [],
+            locationDistribution: [],
+            followUpAttention: [],
+            goals: {
+              weeklyTarget: 10,
+              weeklyApplied: 0,
+              weeklyPct: 0,
+              monthlyTarget: 40,
+              monthlyApplied: 0,
+              monthlyPct: 0,
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    }
+    if (url.includes('/dashboard/trends')) {
+      return Promise.resolve(
+        new Response(JSON.stringify({ weekly: [], monthly: [] }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    }
+    if (url.includes('/dashboard/funnel')) {
+      return Promise.resolve(
+        new Response(JSON.stringify({ stages: [], denominator: 0, excludedSavedAndWithdrawn: 0 }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    }
+    if (url.includes('/notifications')) {
+      return Promise.resolve(
+        new Response(JSON.stringify({ items: [], unreadCount: 0 }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    }
+    if (url.includes('/application-statuses') || url.includes('/job-sources')) {
+      return Promise.resolve(
+        new Response(JSON.stringify([]), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    }
     return Promise.resolve(new Response('{}', { status: 200 }));
   });
 }

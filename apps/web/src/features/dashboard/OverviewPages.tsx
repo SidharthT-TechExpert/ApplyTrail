@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useSystemHealth } from '@/hooks/use-system-health';
 
-function SystemHealthStatusCard() {
+export function SystemHealthStatusCard() {
   const { data, isLoading, isError, refetch } = useSystemHealth();
 
   return (

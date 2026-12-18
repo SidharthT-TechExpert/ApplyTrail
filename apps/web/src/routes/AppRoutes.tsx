@@ -1,13 +1,11 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 import { ApplicationDetailPage } from '@/features/applications/ApplicationDetailPage';
 import { ApplicationsPage } from '@/features/applications/ApplicationsPage';
 import { KanbanBoardPage } from '@/features/applications/KanbanBoardPage';
 import { LoginPage } from '@/features/auth/LoginPage';
-import {
-  AdminOverviewPage,
-  PhasePlaceholderPage,
-  WorkspaceOverviewPage,
-} from '@/features/dashboard/OverviewPages';
+import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { AdminOverviewPage, PhasePlaceholderPage } from '@/features/dashboard/OverviewPages';
 import { InterviewsPage } from '@/features/interviews/InterviewsPage';
 import { RemindersPage } from '@/features/reminders/RemindersPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
@@ -24,13 +22,13 @@ export function AppRoutes() {
 
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<UserLayout />}>
-          <Route index element={<WorkspaceOverviewPage />} />
+          <Route index element={<DashboardPage />} />
           <Route path="applications" element={<ApplicationsPage />} />
           <Route path="applications/:id" element={<ApplicationDetailPage />} />
           <Route path="kanban" element={<KanbanBoardPage />} />
           <Route path="interviews" element={<InterviewsPage />} />
           <Route path="reminders" element={<RemindersPage />} />
-          <Route path="analytics" element={<PhasePlaceholderPage title="Analytics" />} />
+          <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="import-export" element={<PhasePlaceholderPage title="Import / Export" />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>

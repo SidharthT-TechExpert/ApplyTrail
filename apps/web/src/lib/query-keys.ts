@@ -42,4 +42,22 @@ export const queryKeys = {
   preferences: {
     me: () => ['preferences', 'me'] as const,
   },
+  dashboard: {
+    all: ['dashboard'] as const,
+    overview: (filters: Record<string, unknown>) =>
+      [...queryKeys.dashboard.all, 'overview', filters] as const,
+    trends: (filters: Record<string, unknown>) =>
+      [...queryKeys.dashboard.all, 'trends', filters] as const,
+    funnel: (filters: Record<string, unknown>) =>
+      [...queryKeys.dashboard.all, 'funnel', filters] as const,
+  },
+  analytics: {
+    all: ['analytics'] as const,
+    overview: (filters: Record<string, unknown>) =>
+      [...queryKeys.analytics.all, 'overview', filters] as const,
+    sources: (filters: Record<string, unknown>) =>
+      [...queryKeys.analytics.all, 'sources', filters] as const,
+    statusDuration: (filters: Record<string, unknown>) =>
+      [...queryKeys.analytics.all, 'status-duration', filters] as const,
+  },
 } as const;
