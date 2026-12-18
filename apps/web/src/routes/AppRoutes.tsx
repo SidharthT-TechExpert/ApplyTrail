@@ -1,11 +1,20 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { AdminOverviewPage } from '@/features/admin/AdminOverviewPage';
+import {
+  AdminAuditLogsPage,
+  AdminConfigPage,
+  AdminHealthPage,
+  AdminImportExportJobsPage,
+  AdminNotificationLogsPage,
+  AdminQueuesPage,
+} from '@/features/admin/AdminSystemViews';
+import { AdminUsersPage } from '@/features/admin/AdminUsersPage';
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 import { ApplicationDetailPage } from '@/features/applications/ApplicationDetailPage';
 import { ApplicationsPage } from '@/features/applications/ApplicationsPage';
 import { KanbanBoardPage } from '@/features/applications/KanbanBoardPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
-import { AdminOverviewPage, PhasePlaceholderPage } from '@/features/dashboard/OverviewPages';
 import { ImportExportPage } from '@/features/import-export/ImportExportPage';
 import { InterviewsPage } from '@/features/interviews/InterviewsPage';
 import { RemindersPage } from '@/features/reminders/RemindersPage';
@@ -37,19 +46,13 @@ export function AppRoutes() {
         <Route element={<AdminRoute />}>
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<AdminOverviewPage />} />
-            <Route path="users" element={<PhasePlaceholderPage title="User Management" />} />
-            <Route path="health" element={<PhasePlaceholderPage title="System Health" />} />
-            <Route path="queues" element={<PhasePlaceholderPage title="Queue Monitoring" />} />
-            <Route
-              path="notifications"
-              element={<PhasePlaceholderPage title="Notification Logs" />}
-            />
-            <Route
-              path="import-export"
-              element={<PhasePlaceholderPage title="Import / Export Jobs" />}
-            />
-            <Route path="audit-logs" element={<PhasePlaceholderPage title="Audit Logs" />} />
-            <Route path="config" element={<PhasePlaceholderPage title="Configuration" />} />
+            <Route path="users" element={<AdminUsersPage />} />
+            <Route path="health" element={<AdminHealthPage />} />
+            <Route path="queues" element={<AdminQueuesPage />} />
+            <Route path="notifications" element={<AdminNotificationLogsPage />} />
+            <Route path="import-export" element={<AdminImportExportJobsPage />} />
+            <Route path="audit-logs" element={<AdminAuditLogsPage />} />
+            <Route path="config" element={<AdminConfigPage />} />
           </Route>
         </Route>
       </Route>

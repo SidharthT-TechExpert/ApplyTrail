@@ -64,4 +64,16 @@ export const queryKeys = {
     all: ['import-export'] as const,
     jobs: (page = 1) => [...queryKeys.importExport.all, 'jobs', page] as const,
   },
+  admin: {
+    all: ['admin'] as const,
+    overview: () => [...queryKeys.admin.all, 'overview'] as const,
+    users: (params: Record<string, unknown>) => [...queryKeys.admin.all, 'users', params] as const,
+    auditLogs: (params: Record<string, unknown>) =>
+      [...queryKeys.admin.all, 'audit-logs', params] as const,
+    health: () => [...queryKeys.admin.all, 'health'] as const,
+    queues: () => [...queryKeys.admin.all, 'queues'] as const,
+    notifications: (page = 1) => [...queryKeys.admin.all, 'notifications', page] as const,
+    importExportJobs: (page = 1) => [...queryKeys.admin.all, 'import-export', page] as const,
+    config: () => [...queryKeys.admin.all, 'config'] as const,
+  },
 } as const;

@@ -150,6 +150,24 @@ function mockAuthenticatedFetch(options?: { failFirstHealth?: boolean }) {
         }),
       );
     }
+    if (url.endsWith('/admin/overview')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            users: { total: 1, active: 1, inactive: 0, suspended: 0 },
+            health: {
+              status: 'ok',
+              timestamp: '2026-12-17T00:00:00.000Z',
+              checks: { database: { status: 'up' }, redis: { status: 'up' } },
+            },
+            queues: { pendingJobs: 0, failedJobs: 0 },
+            notifications: { total: 0, sent: 0, failed: 0, pending: 0 },
+            recentAuditLogs: [],
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      );
+    }
     return Promise.resolve(new Response('{}', { status: 200 }));
   });
 }
@@ -183,8 +201,8 @@ describe('JobTrack Foundation App', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Platform Administration')).toBeInTheDocument();
+      expect(screen.getByText('Admin Control Plane')).toBeInTheDocument();
     });
-    expect(screen.getByText('Admin Control Plane')).toBeInTheDocument();
   });
 
   it('toggles between light and dark themes and supports Retry when API is offline', async () => {
