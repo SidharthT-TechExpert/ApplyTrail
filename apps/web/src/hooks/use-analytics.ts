@@ -17,17 +17,25 @@ export function useDashboardOverviewQuery(filters: DashboardFilterParams = {}) {
   });
 }
 
-export function useDashboardTrendsQuery(filters: DashboardFilterParams = {}) {
+export function useDashboardTrendsQuery(
+  filters: DashboardFilterParams = {},
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: queryKeys.dashboard.trends(filters as Record<string, unknown>),
     queryFn: () => getDashboardTrends(filters),
+    enabled: options?.enabled ?? true,
   });
 }
 
-export function useDashboardFunnelQuery(filters: DashboardFilterParams = {}) {
+export function useDashboardFunnelQuery(
+  filters: DashboardFilterParams = {},
+  options?: { enabled?: boolean },
+) {
   return useQuery({
     queryKey: queryKeys.dashboard.funnel(filters as Record<string, unknown>),
     queryFn: () => getDashboardFunnel(filters),
+    enabled: options?.enabled ?? true,
   });
 }
 

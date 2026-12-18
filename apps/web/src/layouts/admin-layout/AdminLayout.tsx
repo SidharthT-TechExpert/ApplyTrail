@@ -7,10 +7,10 @@ import {
   Layers,
   ScrollText,
   Settings,
-  Shield,
   Users,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { ApplyTrailLogo } from '@/components/shared/ApplyTrailLogo';
 import { AppSidebarShell, type NavItemConfig } from '@/components/shared/AppSidebarShell';
 import { HeaderUserActions } from '@/components/shared/HeaderUserActions';
 import { Badge } from '@/components/ui/badge';
@@ -32,8 +32,7 @@ export function AdminLayout() {
       sidebarWidthClass="w-64"
       brandSlot={
         <div className="flex items-center gap-2">
-          <Shield className="h-4 w-4 text-primary" aria-hidden="true" />
-          <span className="text-base font-semibold tracking-tight">JobTrack</span>
+          <ApplyTrailLogo size="sm" />
           <Badge variant="outline">Admin</Badge>
         </div>
       }
@@ -44,7 +43,7 @@ export function AdminLayout() {
       footerSlot={
         <Link
           to="/"
-          className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-accent/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           <span>Back to Workspace</span>

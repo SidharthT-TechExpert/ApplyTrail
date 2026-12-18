@@ -48,12 +48,20 @@ describe('Authentication & Route Guards', () => {
     renderApp('/');
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Sign in to JobTrack' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Welcome back' })).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    await user.click(screen.getByRole('button', { name: 'Sign In' }));
     expect(await screen.findByText('Enter a valid email address')).toBeInTheDocument();
     expect(await screen.findByText('Password must be at least 8 characters')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text');
+
+    await user.click(screen.getByRole('button', { name: 'Forgot password?' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Password Recovery Help' }),
+    ).toBeInTheDocument();
   });
 
   it('logs in via LoginPage and redirects to workspace', async () => {
@@ -92,7 +100,7 @@ describe('Authentication & Route Guards', () => {
 
     await user.type(await screen.findByLabelText('Email address'), 'user@jobtrack.dev');
     await user.type(screen.getByLabelText('Password'), 'Password1234!');
-    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    await user.click(screen.getByRole('button', { name: 'Sign In' }));
 
     await waitFor(() => {
       expect(screen.getByText('Application Workspace')).toBeInTheDocument();
@@ -177,19 +185,18 @@ describe('Authentication & Route Guards', () => {
 
     renderApp('/login');
 
-    const createLink = await screen.findByRole('link', { name: 'Create an account' });
+    const createLink = await screen.findByRole('link', { name: 'Sign up' });
     await user.click(createLink);
 
     await waitFor(() => {
-      expect(
-        screen.getByRole('heading', { name: 'Create your JobTrack account' }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Create your account' })).toBeInTheDocument();
     });
 
+    await user.type(screen.getByLabelText('Full name'), 'Jane Doe');
     await user.type(screen.getByLabelText('Email address'), 'newuser@jobtrack.dev');
     await user.type(screen.getByLabelText('Password'), 'StrongSignup123!');
     await user.type(screen.getByLabelText('Confirm password'), 'StrongSignup123!');
-    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    await user.click(screen.getByRole('button', { name: 'Create Account' }));
 
     await waitFor(() => {
       expect(screen.getByText('Application Workspace')).toBeInTheDocument();
@@ -243,8 +250,8 @@ describe('Authentication & Route Guards', () => {
     });
 
     renderApp('/login');
-    await screen.findByRole('heading', { name: 'Sign in to JobTrack' });
-    expect(screen.queryByRole('link', { name: 'Create an account' })).not.toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'Welcome back' });
+    expect(screen.queryByRole('link', { name: 'Sign up' })).not.toBeInTheDocument();
   });
 
   it('validates RegisterPage inputs and surfaces duplicate conflict errors', async () => {
@@ -287,12 +294,12 @@ describe('Authentication & Route Guards', () => {
 
     const user = userEvent.setup();
     renderApp('/register');
-    await screen.findByRole('heading', { name: 'Create your JobTrack account' });
+    await screen.findByRole('heading', { name: 'Create your account' });
 
     await user.type(await screen.findByLabelText('Email address'), 'not-an-email');
     await user.type(screen.getByLabelText('Password'), '            ');
     await user.type(screen.getByLabelText('Confirm password'), 'different-pass-1');
-    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    await user.click(screen.getByRole('button', { name: 'Create Account' }));
 
     expect(await screen.findByText('Enter a valid email address')).toBeInTheDocument();
     expect(await screen.findByText('Password must have 12+ non-space chars')).toBeInTheDocument();
@@ -304,7 +311,7 @@ describe('Authentication & Route Guards', () => {
     await user.type(screen.getByLabelText('Password'), 'StrongSignup123!');
     await user.clear(screen.getByLabelText('Confirm password'));
     await user.type(screen.getByLabelText('Confirm password'), 'StrongSignup123!');
-    await user.click(screen.getByRole('button', { name: 'Create account' }));
+    await user.click(screen.getByRole('button', { name: 'Create Account' }));
 
     expect(
       await screen.findByText('An account with this email already exists'),

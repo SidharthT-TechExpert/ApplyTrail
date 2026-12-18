@@ -1,8 +1,8 @@
 import { LogOut } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { Badge } from '@/components/ui/badge';
+import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth, useLogout } from '@/hooks/use-auth';
+import { getUserDisplayName, getUserInitials } from '@/lib/utils';
 
 export function HeaderUserActions() {
   const navigate = useNavigate();
@@ -12,6 +12,9 @@ export function HeaderUserActions() {
   if (!user) {
     return null;
   }
+
+  const displayName = getUserDisplayName(user.fullName, user.email);
+  const initials = getUserInitials(user.fullName, user.email);
 
   const handleLogout = async () => {
     try {
@@ -24,12 +27,14 @@ export function HeaderUserActions() {
 
   return (
     <div className="flex items-center gap-2">
-      <span className="hidden max-w-[180px] truncate text-xs text-muted-foreground sm:inline">
-        {user.email}
-      </span>
-      <Badge variant="outline" className="hidden sm:inline-flex">
-        {user.role}
-      </Badge>
+      <Link
+        to="/settings"
+        title={`${displayName} (${user.email})`}
+        aria-label={`Profile settings for ${displayName}`}
+        className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary transition-colors hover:bg-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {initials}
+      </Link>
       <Button
         type="button"
         variant="outline"

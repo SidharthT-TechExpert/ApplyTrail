@@ -35,6 +35,10 @@ vi.mock('@/hooks/use-auth', () => ({
     mutateAsync: vi.fn().mockResolvedValue({}),
     isPending: false,
   }),
+  useUpdateProfile: () => ({
+    mutateAsync: vi.fn().mockResolvedValue({}),
+    isPending: false,
+  }),
 }));
 
 vi.mock('@/hooks/use-applications', () => ({

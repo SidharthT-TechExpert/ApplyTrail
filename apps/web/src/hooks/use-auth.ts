@@ -1,4 +1,9 @@
-import type { ChangePasswordRequest, LoginRequest, RegisterRequest } from '@jobtrack/shared';
+import type {
+  ChangePasswordRequest,
+  LoginRequest,
+  RegisterRequest,
+  UpdateProfileRequest,
+} from '@jobtrack/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiClientError } from '@/lib/api-client';
 import { queryKeys } from '@/lib/query-keys';
@@ -9,6 +14,7 @@ import {
   loginWithEmail,
   logoutSession,
   registerAccount,
+  updateUserProfile,
 } from '@/services/auth.service';
 
 export function useAuth() {
@@ -80,6 +86,17 @@ export function useChangePassword() {
     mutationFn: (payload: ChangePasswordRequest) => changePassword(payload),
     onSuccess: (data) => {
       queryClient.setQueryData(queryKeys.auth.me(), data);
+    },
+  });
+}
+
+export function useUpdateProfile() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: UpdateProfileRequest) => updateUserProfile(payload),
+    onSuccess: (user) => {
+      queryClient.setQueryData(queryKeys.auth.me(), { user });
     },
   });
 }

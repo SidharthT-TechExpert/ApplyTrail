@@ -142,7 +142,11 @@ function mockAuthenticatedFetch(options?: { failFirstHealth?: boolean }) {
         }),
       );
     }
-    if (url.includes('/application-statuses') || url.includes('/job-sources')) {
+    if (
+      url.includes('/application-statuses') ||
+      url.includes('/job-sources') ||
+      url.includes('/reminders')
+    ) {
       return Promise.resolve(
         new Response(JSON.stringify([]), {
           status: 200,
@@ -185,10 +189,11 @@ describe('JobTrack Foundation App', () => {
     renderWithRoute('/');
 
     await waitFor(() => {
-      expect(screen.getByText('Application Workspace')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
     });
-    expect(screen.getByText('Personal ATS Workspace')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Admin' })).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /Extended metrics & goals/i }));
     await waitFor(() => {
       expect(screen.getByText('Operational')).toBeInTheDocument();
     });
@@ -210,6 +215,9 @@ describe('JobTrack Foundation App', () => {
     const user = userEvent.setup();
 
     renderWithRoute('/');
+
+    const extBtn = await screen.findByRole('button', { name: /Extended metrics & goals/i });
+    await user.click(extBtn);
 
     const toggle = await screen.findByRole('button', { name: 'Switch to dark theme' });
     await user.click(toggle);

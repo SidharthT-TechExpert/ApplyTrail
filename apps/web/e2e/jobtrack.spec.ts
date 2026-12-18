@@ -78,12 +78,13 @@ async function setupE2EApiBridge(page: Page, initialRole: 'ADMIN' | 'USER' = 'AD
 
     if (path === '/auth/register' && method === 'POST') {
       loggedIn = true;
-      const body = req.postDataJSON() as { email: string; timezone?: string };
+      const body = req.postDataJSON() as { email: string; fullName?: string; timezone?: string };
       return json(
         {
           user: {
             id: 'u-registered-1',
             email: body.email,
+            fullName: body.fullName ?? null,
             role: 'USER',
             accountStatus: 'ACTIVE',
             timezone: body.timezone ?? 'Asia/Kolkata',
@@ -432,12 +433,12 @@ test.describe('JobTrack End-to-End Flows', () => {
 
     // 1. Login
     await page.getByLabel('Email address').fill('owner@jobtrack.local');
-    await page.getByLabel('Password').fill('StrongOwnerPass123!');
-    await page.getByRole('button', { name: /Sign In/i }).click();
-    await expect(page.getByText('Personal ATS Workspace')).toBeVisible();
+    await page.getByLabel('Password', { exact: true }).fill('StrongOwnerPass123!');
+    await page.getByRole('button', { name: 'Sign In' }).click();
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
     // 2. Manual application creation + 3. URL extraction preview
-    await page.getByRole('link', { name: 'Applications' }).click();
+    await page.getByRole('link', { name: 'Applications', exact: true }).click();
     await page.getByRole('button', { name: 'Add Application', exact: true }).click();
     await page.getByLabel(/Company Name/i).fill('Acme Corp');
     await page.getByLabel(/Job Title/i).fill('Platform Engineer');
@@ -513,9 +514,9 @@ test.describe('JobTrack End-to-End Flows', () => {
     await setupE2EApiBridge(page, 'USER');
     await page.goto('/login');
     await page.getByLabel('Email address').fill('user@jobtrack.local');
-    await page.getByLabel('Password').fill('StrongUserPass123!');
-    await page.getByRole('button', { name: /Sign In/i }).click();
-    await expect(page.getByText('Personal ATS Workspace')).toBeVisible();
+    await page.getByLabel('Password', { exact: true }).fill('StrongUserPass123!');
+    await page.getByRole('button', { name: 'Sign In' }).click();
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 
     await page.goto('/admin');
     await expect(page).toHaveURL(/\/$/);
@@ -528,15 +529,17 @@ test.describe('JobTrack End-to-End Flows', () => {
     await setupE2EApiBridge(page, 'USER');
     await page.goto('/login');
 
-    await page.getByRole('link', { name: 'Create an account' }).click();
-    await expect(page.getByRole('heading', { name: 'Create your JobTrack account' })).toBeVisible();
+    await page.getByRole('link', { name: 'Sign up' }).click();
+    await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible();
 
+    await page.getByLabel('Full name').fill('John Doe');
     await page.getByLabel('Email address').fill('candidate@jobtrack.local');
     await page.getByLabel('Password', { exact: true }).fill('StrongSignupPass123!');
     await page.getByLabel('Confirm password', { exact: true }).fill('StrongSignupPass123!');
-    await page.getByRole('button', { name: 'Create account' }).click();
+    await page.getByRole('button', { name: 'Create Account' }).click();
 
-    await expect(page.getByText('Personal ATS Workspace')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByText('John Doe')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Admin' })).toHaveCount(0);
   });
 });

@@ -1,6 +1,7 @@
 import { StatusCategory } from '@jobtrack/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
@@ -14,6 +15,9 @@ vi.mock('recharts', async () => {
     ),
     AreaChart: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
     BarChart: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    PieChart: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    Pie: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    Cell: () => null,
     Area: () => null,
     Bar: () => null,
     CartesianGrid: () => null,
@@ -27,6 +31,17 @@ vi.mock('recharts', async () => {
 vi.mock('@/hooks/use-applications', () => ({
   useApplicationStatuses: () => ({ data: [] }),
   useJobSources: () => ({ data: [] }),
+  useApplicationsList: () => ({ data: { items: [] }, isLoading: false }),
+  useApplicationMutations: () => ({
+    create: { mutateAsync: vi.fn(), isPending: false },
+    update: { mutateAsync: vi.fn(), isPending: false },
+    updateStatus: { mutateAsync: vi.fn(), isPending: false },
+    extractUrl: { mutateAsync: vi.fn(), isPending: false },
+  }),
+}));
+
+vi.mock('@/hooks/use-engagement', () => ({
+  useRemindersQuery: () => ({ data: [] }),
 }));
 
 vi.mock('@/hooks/use-system-health', () => ({
@@ -176,9 +191,16 @@ function renderPage(ui: React.ReactElement) {
 }
 
 describe('Phase 6 Dashboard & Analytics UI', () => {
-  it('renders all 12 summary cards, goal progress, and follow-up attention items on Dashboard', () => {
+  it('renders modern ApplyTrail summary cards, status donut, and expandable extended metrics on Dashboard', async () => {
+    const user = userEvent.setup();
     renderPage(<DashboardPage />);
+    expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
     expect(screen.getByText('Total Applications')).toBeInTheDocument();
+    expect(screen.getByText('Application Status Overview')).toBeInTheDocument();
+    expect(screen.getByText('Recent Updates')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'My Applications' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Extended metrics & goals/i }));
     expect(screen.getByText('Jobs Saved')).toBeInTheDocument();
     expect(screen.getByText('Jobs Applied')).toBeInTheDocument();
     expect(screen.getByText('Follow-ups Due')).toBeInTheDocument();

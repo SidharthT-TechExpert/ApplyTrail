@@ -6,12 +6,14 @@ export const loginSchema = z.object({
     .string()
     .min(8, 'Password must be at least 8 characters')
     .max(128, 'Password must be at most 128 characters'),
+  rememberMe: z.boolean().optional(),
 });
 
 export type LoginFormValues = z.infer<typeof loginSchema>;
 
 export const registerSchema = z
   .object({
+    fullName: z.string().trim().max(120, 'Name must be at most 120 characters').optional(),
     email: z.string().trim().email('Enter a valid email address').max(255, 'Email is too long'),
     password: z
       .string()
@@ -29,6 +31,12 @@ export const registerSchema = z
   });
 
 export type RegisterFormValues = z.infer<typeof registerSchema>;
+
+export const updateProfileSchema = z.object({
+  fullName: z.string().trim().max(120, 'Name must be at most 120 characters'),
+});
+
+export type UpdateProfileFormValues = z.infer<typeof updateProfileSchema>;
 
 export const changePasswordSchema = z
   .object({

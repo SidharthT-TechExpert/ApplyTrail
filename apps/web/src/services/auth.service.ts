@@ -1,11 +1,13 @@
 import type {
   AuthConfigResponse,
   AuthResponse,
+  AuthUser,
   ChangePasswordRequest,
   CsrfResponse,
   LoginRequest,
   LogoutResponse,
   RegisterRequest,
+  UpdateProfileRequest,
 } from '@jobtrack/shared';
 import { apiClient } from '@/lib/api-client';
 
@@ -46,6 +48,14 @@ export async function changePassword(payload: ChangePasswordRequest): Promise<Au
   await fetchCsrfToken();
   return apiClient<AuthResponse>('/auth/change-password', {
     method: 'POST',
+    body: payload,
+  });
+}
+
+export async function updateUserProfile(payload: UpdateProfileRequest): Promise<AuthUser> {
+  await fetchCsrfToken();
+  return apiClient<AuthUser>('/users/me', {
+    method: 'PATCH',
     body: payload,
   });
 }

@@ -1,13 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { DEFAULT_REMINDER_SETTINGS, DEFAULT_TIMEZONE } from '@jobtrack/shared';
-import { BellRing, Check, ShieldCheck } from 'lucide-react';
+import { BellRing, Check, ShieldCheck, UserCircle2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { ErrorState, LoadingSkeleton } from '@/components/shared/StateFeedback';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { useChangePassword } from '@/hooks/use-auth';
+import { useAuth, useChangePassword, useUpdateProfile } from '@/hooks/use-auth';
 import {
   useFetchVapidPublicKeyMutation,
   useRegisterPushSubscriptionMutation,
@@ -15,7 +15,12 @@ import {
   useUserPreferencesQuery,
 } from '@/hooks/use-engagement';
 import { ApiClientError } from '@/lib/api-client';
-import { type ChangePasswordFormValues, changePasswordSchema } from '@/schemas/auth.schema';
+import {
+  type ChangePasswordFormValues,
+  changePasswordSchema,
+  type UpdateProfileFormValues,
+  updateProfileSchema,
+} from '@/schemas/auth.schema';
 import { type PreferencesFormValues, preferencesFormSchema } from '@/schemas/engagement.schema';
 
 const COMMON_TIMEZONES = [
@@ -43,17 +48,38 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
 }
 
 export function SettingsPage() {
+  const { user } = useAuth();
   const { data: prefs, isLoading, error, refetch } = useUserPreferencesQuery();
+  const updateProfile = useUpdateProfile();
   const updatePrefs = useUpdateUserPreferencesMutation();
   const fetchVapidKey = useFetchVapidPublicKeyMutation();
   const registerPush = useRegisterPushSubscriptionMutation();
   const changePassword = useChangePassword();
 
+  const [profileMessage, setProfileMessage] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [prefMessage, setPrefMessage] = useState<string | null>(null);
   const [prefError, setPrefError] = useState<string | null>(null);
   const [pushStatus, setPushStatus] = useState<string | null>(null);
   const [pwdMessage, setPwdMessage] = useState<string | null>(null);
   const [pwdError, setPwdError] = useState<string | null>(null);
+
+  const profileForm = useForm<UpdateProfileFormValues>({
+    resolver: zodResolver(updateProfileSchema),
+    defaultValues: {
+      fullName: user?.fullName ?? '',
+    },
+  });
+
+  const hydratedProfileRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    const sig = `${user.id}:${user.fullName ?? ''}`;
+    if (hydratedProfileRef.current === sig) return;
+    hydratedProfileRef.current = sig;
+    profileForm.reset({ fullName: user.fullName ?? '' });
+  }, [user, profileForm]);
 
   const prefForm = useForm<PreferencesFormValues>({
     resolver: zodResolver(preferencesFormSchema),
@@ -167,6 +193,17 @@ export function SettingsPage() {
     }
   };
 
+  const onSubmitProfile = async (values: UpdateProfileFormValues) => {
+    setProfileMessage(null);
+    setProfileError(null);
+    try {
+      await updateProfile.mutateAsync({ fullName: values.fullName.trim() });
+      setProfileMessage('Profile updated.');
+    } catch (err) {
+      setProfileError(err instanceof ApiClientError ? err.message : 'Unable to update profile.');
+    }
+  };
+
   const onSubmitPassword = async (values: ChangePasswordFormValues) => {
     setPwdMessage(null);
     setPwdError(null);
@@ -199,9 +236,54 @@ export function SettingsPage() {
       <div>
         <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
         <p className="text-sm text-muted-foreground">
-          Configure timezone, follow-up reminder schedules, notification channels, and security.
+          Configure profile details, timezone, reminder schedules, notification channels, and
+          security.
         </p>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <UserCircle2 className="h-4 w-4 text-primary" aria-hidden="true" />
+            Profile
+          </CardTitle>
+          <CardDescription>
+            Display name used in your workspace sidebar and avatar initials.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form
+            onSubmit={profileForm.handleSubmit(onSubmitProfile)}
+            className="flex flex-col gap-3 sm:flex-row sm:items-end"
+          >
+            <div className="flex-1">
+              <label className="mb-1 block text-xs font-medium" htmlFor="prof-fullname">
+                Full Name
+              </label>
+              <Input
+                id="prof-fullname"
+                placeholder="John Doe"
+                {...profileForm.register('fullName')}
+              />
+              {profileForm.formState.errors.fullName && (
+                <p className="mt-1 text-xs text-destructive-text">
+                  {profileForm.formState.errors.fullName.message}
+                </p>
+              )}
+            </div>
+            <Button type="submit" disabled={updateProfile.isPending}>
+              {updateProfile.isPending ? 'Saving...' : 'Save Profile'}
+            </Button>
+          </form>
+          {profileError && <p className="mt-2 text-xs text-destructive-text">{profileError}</p>}
+          {profileMessage && (
+            <div className="mt-2 flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-300">
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{profileMessage}</span>
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
