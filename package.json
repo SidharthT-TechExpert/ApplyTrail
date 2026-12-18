@@ -22,7 +22,9 @@
     "db:migrate": "pnpm --filter @jobtrack/api db:migrate",
     "db:seed": "pnpm --filter @jobtrack/api db:seed",
     "docker:up": "docker compose -f infra/docker-compose.yml up -d",
-    "docker:down": "docker compose -f infra/docker-compose.yml down"
+    "docker:down": "docker compose -f infra/docker-compose.yml down",
+    "start:docker": "powershell -ExecutionPolicy Bypass -File scripts/start-jobtrack.ps1 -Mode docker",
+    "start:dev": "powershell -ExecutionPolicy Bypass -File scripts/start-jobtrack.ps1 -Mode dev"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

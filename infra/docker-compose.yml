@@ -41,6 +41,13 @@ services:
     restart: unless-stopped
     env_file:
       - ../.env
+    environment:
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-jobtrack}?schema=public}
+      DIRECT_URL: ${DOCKER_DIRECT_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-jobtrack}?schema=public}
+      REDIS_URL: ${DOCKER_REDIS_URL:-redis://redis:6379}
+      APP_URL: ${DOCKER_APP_URL:-http://localhost:8080}
+      API_URL: ${DOCKER_API_URL:-http://localhost:8080}
+      CORS_ORIGINS: ${DOCKER_CORS_ORIGINS:-http://localhost:8080,http://localhost:5173}
     ports:
       - '127.0.0.1:3001:3001'
     depends_on:
@@ -58,6 +65,13 @@ services:
     restart: unless-stopped
     env_file:
       - ../.env
+    environment:
+      DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-jobtrack}?schema=public}
+      DIRECT_URL: ${DOCKER_DIRECT_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-jobtrack}?schema=public}
+      REDIS_URL: ${DOCKER_REDIS_URL:-redis://redis:6379}
+      APP_URL: ${DOCKER_APP_URL:-http://localhost:8080}
+      API_URL: ${DOCKER_API_URL:-http://localhost:8080}
+      CORS_ORIGINS: ${DOCKER_CORS_ORIGINS:-http://localhost:8080,http://localhost:5173}
     depends_on:
       postgres:
         condition: service_healthy
