@@ -24,4 +24,22 @@ export const queryKeys = {
   tags: {
     all: ['tags'] as const,
   },
+  interviews: {
+    all: ['interviews'] as const,
+    list: (filters: Record<string, unknown>) =>
+      [...queryKeys.interviews.all, 'list', filters] as const,
+  },
+  reminders: {
+    all: ['reminders'] as const,
+    list: (filters: Record<string, unknown>) =>
+      [...queryKeys.reminders.all, 'list', filters] as const,
+  },
+  notifications: {
+    all: ['notifications'] as const,
+    list: (unreadOnly?: boolean) =>
+      [...queryKeys.notifications.all, 'list', { unreadOnly: Boolean(unreadOnly) }] as const,
+  },
+  preferences: {
+    me: () => ['preferences', 'me'] as const,
+  },
 } as const;

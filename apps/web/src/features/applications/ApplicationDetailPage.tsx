@@ -1,16 +1,25 @@
-import { Archive, ArrowLeft, Edit, ExternalLink, RotateCcw, Trash2 } from 'lucide-react';
+import { Archive, ArrowLeft, Edit, ExternalLink, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApplicationStatusBadge } from '@/components/shared/ApplicationStatusBadge';
 import { CompanyAvatar } from '@/components/shared/CompanyAvatar';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { InterviewCard } from '@/components/shared/InterviewCard';
+import { ReminderCard } from '@/components/shared/ReminderCard';
 import { ErrorState, LoadingSkeleton } from '@/components/shared/StateFeedback';
 import { StatusTimeline } from '@/components/shared/StatusTimeline';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { InterviewFormModal } from '@/features/interviews/InterviewFormModal';
 import { useAuth } from '@/hooks/use-auth';
 import { useApplicationDetail, useApplicationMutations } from '@/hooks/use-applications';
+import {
+  useCompleteReminderMutation,
+  useInterviewsQuery,
+  useRemindersQuery,
+  useSnoozeReminderMutation,
+} from '@/hooks/use-engagement';
 import { ApiClientError } from '@/lib/api-client';
 import {
   formatDateOnly,
@@ -33,9 +42,19 @@ export function ApplicationDetailPage() {
   const [activeTab, setActiveTab] = useState<DetailTab>('overview');
   const [editOpen, setEditOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
+  const [interviewOpen, setInterviewOpen] = useState(false);
   const [restoreConfirmOpen, setRestoreConfirmOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  const interviewsQuery = useInterviewsQuery(id ? { applicationId: id } : {}, {
+    enabled: Boolean(id),
+  });
+  const remindersQuery = useRemindersQuery(id ? { applicationId: id } : {}, {
+    enabled: Boolean(id),
+  });
+  const completeReminder = useCompleteReminderMutation();
+  const snoozeReminder = useSnoozeReminderMutation();
 
   if (detailQuery.isLoading) {
     return <LoadingSkeleton rows={6} />;
@@ -294,40 +313,122 @@ export function ApplicationDetailPage() {
 
       {activeTab === 'interviews' && (
         <Card>
-          <CardHeader>
-            <CardTitle>Interviews</CardTitle>
-            <CardDescription>
-              Manage interview rounds for this application from the Interviews workspace.
-            </CardDescription>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle>Interviews ({interviewsQuery.data?.length ?? 0})</CardTitle>
+              <CardDescription>
+                Multiple rounds and prep notes associated with this application.
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button type="button" size="sm" onClick={() => setInterviewOpen(true)}>
+                <Plus className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
+                Add Interview
+              </Button>
+              <Link
+                to={`/interviews?applicationId=${app.id}`}
+                className="rounded-sm text-xs font-medium text-primary hover:underline"
+              >
+                Full view
+              </Link>
+            </div>
           </CardHeader>
-          <CardContent>
-            <Link
-              to={`/interviews?applicationId=${app.id}`}
-              className="rounded-sm text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              Open Interviews for this application
-            </Link>
+          <CardContent className="space-y-3">
+            {interviewsQuery.isLoading ? (
+              <LoadingSkeleton rows={2} />
+            ) : interviewsQuery.isError ? (
+              <ErrorState
+                message="Unable to load interviews for this application."
+                onRetry={() => {
+                  void interviewsQuery.refetch();
+                }}
+              />
+            ) : (interviewsQuery.data ?? []).length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No interview rounds scheduled yet for this application.
+              </p>
+            ) : (
+              (interviewsQuery.data ?? []).map((interview) => (
+                <InterviewCard key={interview.id} interview={interview} timeZone={tz} />
+              ))
+            )}
           </CardContent>
         </Card>
       )}
 
       {activeTab === 'reminders' && (
         <Card>
-          <CardHeader>
-            <CardTitle>Follow-up Reminders</CardTitle>
-            <CardDescription>
-              Manage scheduled follow-up reminders from the Follow-ups workspace.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle>Follow-up Reminders ({remindersQuery.data?.length ?? 0})</CardTitle>
+              <CardDescription>
+                Follow-ups and automated interview reminders linked to this application.
+              </CardDescription>
+            </div>
             <Link
               to={`/reminders?applicationId=${app.id}`}
               className="rounded-sm text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              Open Follow-ups for this application
+              Manage in Follow-ups
             </Link>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {remindersQuery.isLoading ? (
+              <LoadingSkeleton rows={2} />
+            ) : remindersQuery.isError ? (
+              <ErrorState
+                message="Unable to load reminders for this application."
+                onRetry={() => {
+                  void remindersQuery.refetch();
+                }}
+              />
+            ) : (remindersQuery.data ?? []).length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No reminders configured for this application yet.
+              </p>
+            ) : (
+              (remindersQuery.data ?? []).map((rem) => (
+                <ReminderCard
+                  key={rem.id}
+                  reminder={rem}
+                  timeZone={tz}
+                  isBusy={completeReminder.isPending || snoozeReminder.isPending}
+                  onComplete={(remId) => {
+                    void completeReminder.mutateAsync(remId).catch((err) => {
+                      setActionError(
+                        err instanceof ApiClientError
+                          ? err.message
+                          : 'Unable to complete reminder.',
+                      );
+                    });
+                  }}
+                  onSnooze={(item) => {
+                    const nextDue = new Date(
+                      Math.max(Date.now(), new Date(item.dueAt).getTime()) + 24 * 3_600_000,
+                    ).toISOString();
+                    void snoozeReminder
+                      .mutateAsync({ id: item.id, payload: { dueAt: nextDue } })
+                      .catch((err) => {
+                        setActionError(
+                          err instanceof ApiClientError
+                            ? err.message
+                            : 'Unable to snooze reminder.',
+                        );
+                      });
+                  }}
+                />
+              ))
+            )}
           </CardContent>
         </Card>
+      )}
+
+      {interviewOpen && (
+        <InterviewFormModal
+          open={interviewOpen}
+          defaultApplicationId={app.id}
+          onClose={() => setInterviewOpen(false)}
+        />
       )}
 
       {activeTab === 'notes' && (

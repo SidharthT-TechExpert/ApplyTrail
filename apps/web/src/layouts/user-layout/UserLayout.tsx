@@ -18,6 +18,7 @@ import { HeaderUserActions } from '@/components/shared/HeaderUserActions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ApplicationFormModal } from '@/features/applications/ApplicationFormModal';
+import { NotificationBell } from '@/features/notifications/NotificationBell';
 import { useAuth } from '@/hooks/use-auth';
 
 const BASE_USER_NAV_ITEMS: readonly NavItemConfig[] = [
@@ -65,10 +66,16 @@ export function UserLayout() {
                 className="h-8 w-48 text-xs"
               />
             </form>
-            <Button type="button" size="sm" onClick={() => setQuickAddOpen(true)}>
+            <Button
+              type="button"
+              size="sm"
+              aria-label="Quick add application"
+              onClick={() => setQuickAddOpen(true)}
+            >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Quick Add</span>
             </Button>
+            <NotificationBell />
             <HeaderUserActions />
           </div>
         }

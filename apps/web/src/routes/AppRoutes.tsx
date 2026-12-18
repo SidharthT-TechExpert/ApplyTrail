@@ -8,6 +8,9 @@ import {
   PhasePlaceholderPage,
   WorkspaceOverviewPage,
 } from '@/features/dashboard/OverviewPages';
+import { InterviewsPage } from '@/features/interviews/InterviewsPage';
+import { RemindersPage } from '@/features/reminders/RemindersPage';
+import { SettingsPage } from '@/features/settings/SettingsPage';
 import { AdminLayout } from '@/layouts/admin-layout/AdminLayout';
 import { UserLayout } from '@/layouts/user-layout/UserLayout';
 import { AdminRoute, ProtectedRoute, PublicOnlyRoute } from '@/routes/RouteGuards';
@@ -25,11 +28,11 @@ export function AppRoutes() {
           <Route path="applications" element={<ApplicationsPage />} />
           <Route path="applications/:id" element={<ApplicationDetailPage />} />
           <Route path="kanban" element={<KanbanBoardPage />} />
-          <Route path="interviews" element={<PhasePlaceholderPage title="Interviews" />} />
-          <Route path="reminders" element={<PhasePlaceholderPage title="Follow-ups" />} />
+          <Route path="interviews" element={<InterviewsPage />} />
+          <Route path="reminders" element={<RemindersPage />} />
           <Route path="analytics" element={<PhasePlaceholderPage title="Analytics" />} />
           <Route path="import-export" element={<PhasePlaceholderPage title="Import / Export" />} />
-          <Route path="settings" element={<PhasePlaceholderPage title="Settings" />} />
+          <Route path="settings" element={<SettingsPage />} />
         </Route>
 
         <Route element={<AdminRoute />}>
