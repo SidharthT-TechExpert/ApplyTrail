@@ -73,7 +73,7 @@ export function AppSidebarShell({
         id="workspace-sidebar-nav"
         aria-label={navAriaLabel}
         className={cn(
-          'fixed inset-y-0 left-0 z-30 flex shrink-0 flex-col overflow-y-auto border-r bg-card transition-transform md:static md:visible md:translate-x-0',
+          'fixed inset-y-0 left-0 z-30 flex w-[82vw] max-w-64 shrink-0 flex-col overflow-y-auto border-r bg-card transition-transform md:static md:visible md:w-64 md:translate-x-0',
           sidebarWidthClass,
           mobileNavOpen ? 'visible translate-x-0' : 'invisible -translate-x-full',
         )}
@@ -102,7 +102,7 @@ export function AppSidebarShell({
               onClick={() => setMobileNavOpen(false)}
               className={({ isActive }) =>
                 cn(
-                  'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'flex min-h-[44px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   isActive
                     ? 'bg-accent font-semibold text-accent-foreground'
                     : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
@@ -119,14 +119,14 @@ export function AppSidebarShell({
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between border-b bg-card/85 px-4 backdrop-blur-sm md:px-6">
-          <div className="flex items-center gap-2.5">
+        <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-2 border-b bg-card/90 px-3 backdrop-blur-sm sm:h-16 sm:px-4 md:px-6">
+          <div className="flex min-w-0 items-center gap-2">
             <Button
               ref={mobileTriggerRef}
               type="button"
               variant="outline"
               size="icon"
-              className="md:hidden"
+              className="shrink-0 md:hidden"
               onClick={() => setMobileNavOpen(true)}
               aria-expanded={mobileNavOpen}
               aria-controls="workspace-sidebar-nav"
@@ -134,15 +134,17 @@ export function AppSidebarShell({
             >
               <Menu className="h-4 w-4" aria-hidden="true" />
             </Button>
-            <span className="text-sm font-semibold text-muted-foreground">{headerTitle}</span>
+            <span className="truncate text-sm font-semibold text-muted-foreground">
+              {headerTitle}
+            </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {headerActionsSlot}
             <ThemeToggle />
           </div>
         </header>
 
-        <main className="flex-1 p-4 md:p-6">
+        <main className="flex-1 overflow-x-hidden p-3.5 sm:p-4 md:p-6">
           <Outlet />
         </main>
       </div>

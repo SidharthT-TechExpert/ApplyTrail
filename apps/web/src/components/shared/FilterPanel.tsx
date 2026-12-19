@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { useApplicationStatuses, useJobSources } from '@/hooks/use-applications';
 
 const PRESET_OPTIONS: { value: DashboardDatePreset; label: string }[] = [
@@ -46,20 +47,17 @@ export function AnalyticsFilterBar({
     return () => window.clearTimeout(timer);
   }, [locationDraft, filters, onChange]);
 
-  const selectClass =
-    'h-8 w-full sm:w-auto max-w-full rounded-md border border-input bg-card px-2.5 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-
   return (
     <Card>
-      <CardContent className="flex flex-wrap items-end gap-3 p-3">
-        <div className="min-w-0 max-w-full flex-1 sm:flex-none">
+      <CardContent className="grid grid-cols-1 gap-3 p-3.5 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end">
+        <div className="min-w-0 lg:w-40">
           <label
             className="mb-1 block text-[11px] font-medium text-muted-foreground"
             htmlFor="df-preset"
           >
             Date Range
           </label>
-          <select
+          <Select
             id="df-preset"
             value={filters.preset ?? 'all'}
             onChange={(e) =>
@@ -69,19 +67,18 @@ export function AnalyticsFilterBar({
                 ...(e.target.value !== 'custom' ? { from: undefined, to: undefined } : {}),
               })
             }
-            className={selectClass}
           >
             {PRESET_OPTIONS.map((p) => (
               <option key={p.value} value={p.value}>
                 {p.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {filters.preset === 'custom' && (
           <>
-            <div className="min-w-0 max-w-full">
+            <div className="min-w-0 lg:w-40">
               <label
                 className="mb-1 block text-[11px] font-medium text-muted-foreground"
                 htmlFor="df-from"
@@ -91,12 +88,11 @@ export function AnalyticsFilterBar({
               <Input
                 id="df-from"
                 type="date"
-                className="h-8 w-full text-xs sm:w-36"
                 value={filters.from ?? ''}
                 onChange={(e) => onChange({ ...filters, from: e.target.value || undefined })}
               />
             </div>
-            <div className="min-w-0 max-w-full">
+            <div className="min-w-0 lg:w-40">
               <label
                 className="mb-1 block text-[11px] font-medium text-muted-foreground"
                 htmlFor="df-to"
@@ -106,7 +102,6 @@ export function AnalyticsFilterBar({
               <Input
                 id="df-to"
                 type="date"
-                className="h-8 w-full text-xs sm:w-36"
                 value={filters.to ?? ''}
                 onChange={(e) => onChange({ ...filters, to: e.target.value || undefined })}
               />
@@ -114,18 +109,17 @@ export function AnalyticsFilterBar({
           </>
         )}
 
-        <div className="min-w-0 max-w-full flex-1 sm:flex-none">
+        <div className="min-w-0 lg:w-40">
           <label
             className="mb-1 block text-[11px] font-medium text-muted-foreground"
             htmlFor="df-status"
           >
             Status
           </label>
-          <select
+          <Select
             id="df-status"
             value={filters.statusId ?? ''}
             onChange={(e) => onChange({ ...filters, statusId: e.target.value || undefined })}
-            className={selectClass}
           >
             <option value="">All Statuses</option>
             {statuses.map((s) => (
@@ -133,21 +127,20 @@ export function AnalyticsFilterBar({
                 {s.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
-        <div className="min-w-0 max-w-full flex-1 sm:flex-none">
+        <div className="min-w-0 lg:w-40">
           <label
             className="mb-1 block text-[11px] font-medium text-muted-foreground"
             htmlFor="df-source"
           >
             Job Source
           </label>
-          <select
+          <Select
             id="df-source"
             value={filters.jobSourceId ?? ''}
             onChange={(e) => onChange({ ...filters, jobSourceId: e.target.value || undefined })}
-            className={selectClass}
           >
             <option value="">All Sources</option>
             {sources.map((src) => (
@@ -155,17 +148,17 @@ export function AnalyticsFilterBar({
                 {src.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
-        <div className="min-w-0 max-w-full flex-1 sm:flex-none">
+        <div className="min-w-0 lg:w-36">
           <label
             className="mb-1 block text-[11px] font-medium text-muted-foreground"
             htmlFor="df-mode"
           >
             Work Mode
           </label>
-          <select
+          <Select
             id="df-mode"
             value={filters.workMode ?? ''}
             onChange={(e) =>
@@ -174,7 +167,6 @@ export function AnalyticsFilterBar({
                 workMode: (e.target.value as WorkMode) || undefined,
               })
             }
-            className={selectClass}
           >
             <option value="">All Modes</option>
             {Object.values(WorkMode).map((m) => (
@@ -182,10 +174,10 @@ export function AnalyticsFilterBar({
                 {m}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
-        <div className="min-w-0 max-w-full flex-1 sm:flex-none">
+        <div className="min-w-0 lg:w-44">
           <label
             className="mb-1 block text-[11px] font-medium text-muted-foreground"
             htmlFor="df-loc"
@@ -196,7 +188,6 @@ export function AnalyticsFilterBar({
             id="df-loc"
             placeholder="Filter location..."
             maxLength={120}
-            className="h-8 w-full text-xs sm:w-36"
             value={locationDraft}
             onChange={(e) => setLocationDraft(e.target.value)}
           />
@@ -204,15 +195,15 @@ export function AnalyticsFilterBar({
 
         <Button
           type="button"
-          variant="ghost"
-          size="sm"
+          variant="outline"
+          className="w-full sm:col-span-2 lg:w-auto"
           onClick={() => {
             setLocationDraft('');
             onChange({ preset: 'all' });
           }}
         >
-          <RotateCcw className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
-          Reset
+          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Reset</span>
         </Button>
       </CardContent>
     </Card>

@@ -1,6 +1,5 @@
-import { useEffect } from 'react';
+import { ModalShell } from '@/components/shared/ModalShell';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -23,43 +22,38 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onCancel]);
-
-  if (!open) return null;
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="confirm-dialog-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm"
-    >
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle id="confirm-dialog-title">{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex justify-end gap-2">
-          <Button type="button" variant="outline" onClick={onCancel} disabled={isLoading}>
+    <ModalShell
+      open={open}
+      titleId="confirm-dialog-title"
+      title={title}
+      closeLabel="Close confirmation dialog"
+      onClose={onCancel}
+      maxWidthClassName="sm:max-w-md"
+      footer={
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full sm:w-auto"
+            onClick={onCancel}
+            disabled={isLoading}
+          >
             Cancel
           </Button>
           <Button
             type="button"
             variant={destructive ? 'destructive' : 'default'}
+            className="w-full sm:w-auto"
             onClick={onConfirm}
             disabled={isLoading}
           >
             {isLoading ? 'Working...' : confirmLabel}
           </Button>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      }
+    >
+      <p className="text-sm text-muted-foreground">{description}</p>
+    </ModalShell>
   );
 }
