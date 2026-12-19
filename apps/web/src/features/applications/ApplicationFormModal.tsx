@@ -6,9 +6,17 @@ import {
   Priority,
   WorkMode,
 } from '@jobtrack/shared';
-import { Briefcase, ChevronDown, ChevronUp, Link2, Sparkles } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Briefcase,
+  Building2,
+  ClipboardList,
+  Link2,
+  Sparkles,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { type FieldErrors, useForm } from 'react-hook-form';
 import { ModalShell } from '@/components/shared/ModalShell';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
@@ -33,6 +41,19 @@ interface ApplicationFormModalProps {
   onSaved?: (saved: ApplicationDetail) => void;
 }
 
+type FormSectionTab = 'core' | 'tracking' | 'company';
+
+const FORM_TABS: ReadonlyArray<{
+  id: FormSectionTab;
+  label: string;
+  shortLabel: string;
+  icon: typeof Briefcase;
+}> = [
+  { id: 'core', label: '1. Role & Link', shortLabel: '1. Role', icon: Briefcase },
+  { id: 'tracking', label: '2. Tracking & Notes', shortLabel: '2. Tracking', icon: ClipboardList },
+  { id: 'company', label: '3. Salary & Details', shortLabel: '3. Salary', icon: Building2 },
+];
+
 export function ApplicationFormModal({
   open,
   initialApplication,
@@ -49,13 +70,13 @@ export function ApplicationFormModal({
   const tags = Array.isArray(tagsRaw) ? tagsRaw : [];
   const { create, update, extractUrl, checkDuplicates } = useApplicationMutations();
 
+  const [activeTab, setActiveTab] = useState<FormSectionTab>('core');
   const [extractUrlInput, setExtractUrlInput] = useState('');
   const [extractMessage, setExtractMessage] = useState<string | null>(null);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [duplicates, setDuplicates] = useState<ApplicationDuplicateMatch[]>([]);
   const [confirmedDuplicate, setConfirmedDuplicate] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [showMoreDetails, setShowMoreDetails] = useState(false);
 
   const defaultAppliedStatusId =
     statuses.find((s) => s.slug === 'applied')?.id ?? statuses[0]?.id ?? '';
@@ -94,6 +115,7 @@ export function ApplicationFormModal({
 
   useEffect(() => {
     if (!open) return;
+    setActiveTab('core');
     setExtractMessage(null);
     setDuplicates([]);
     setConfirmedDuplicate(false);
@@ -122,15 +144,6 @@ export function ApplicationFormModal({
         followUpAt: '',
       });
       setSelectedTagIds(initialApplication.tags.map((t) => t.id));
-      setShowMoreDetails(
-        Boolean(
-          initialApplication.company.website ||
-          initialApplication.company.location ||
-          initialApplication.salaryMin ||
-          initialApplication.salaryMax ||
-          initialApplication.jobDescription,
-        ),
-      );
     } else {
       reset({
         companyName: '',
@@ -155,7 +168,6 @@ export function ApplicationFormModal({
       });
       setSelectedTagIds([]);
       setExtractUrlInput('');
-      setShowMoreDetails(false);
     }
     // Intentionally exclude defaultAppliedStatusId so resolving statuses does not wipe dirty input.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -167,15 +179,36 @@ export function ApplicationFormModal({
     }
   }, [open, isEditing, isDirty, defaultAppliedStatusId, getValues, setValue]);
 
-  const hasSecondaryError = Boolean(
-    errors.companyWebsite ||
-    errors.companyLocation ||
-    errors.salaryMin ||
-    errors.salaryMax ||
-    errors.salaryCurrency ||
-    errors.jobDescription,
-  );
-  const detailsExpanded = showMoreDetails || hasSecondaryError;
+  const tabHasErrors: Record<FormSectionTab, boolean> = {
+    core: Boolean(
+      errors.companyName || errors.jobTitle || errors.jobUrl || errors.location || errors.appliedAt,
+    ),
+    tracking: Boolean(errors.experienceLevel || errors.followUpAt || errors.notes),
+    company: Boolean(
+      errors.companyWebsite ||
+      errors.companyLocation ||
+      errors.salaryMin ||
+      errors.salaryMax ||
+      errors.salaryCurrency ||
+      errors.jobDescription,
+    ),
+  };
+
+  const handleInvalid = (formErrors: FieldErrors<ApplicationFormValues>) => {
+    if (
+      formErrors.companyName ||
+      formErrors.jobTitle ||
+      formErrors.jobUrl ||
+      formErrors.location ||
+      formErrors.appliedAt
+    ) {
+      setActiveTab('core');
+    } else if (formErrors.experienceLevel || formErrors.followUpAt || formErrors.notes) {
+      setActiveTab('tracking');
+    } else {
+      setActiveTab('company');
+    }
+  };
 
   const handleExtractUrl = async () => {
     if (!extractUrlInput.trim()) return;
@@ -210,14 +243,6 @@ export function ApplicationFormModal({
       }
       if (res.draft.salaryCurrency) {
         setValue('salaryCurrency', res.draft.salaryCurrency, { shouldDirty: true });
-      }
-      if (
-        res.draft.companyWebsite ||
-        res.draft.salaryMin ||
-        res.draft.salaryMax ||
-        res.draft.jobDescription
-      ) {
-        setShowMoreDetails(true);
       }
     } catch (err) {
       setValue('jobUrl', extractUrlInput.trim(), { shouldDirty: true });
@@ -290,6 +315,9 @@ export function ApplicationFormModal({
   };
 
   const isPending = create.isPending || update.isPending;
+  const activeIndex = FORM_TABS.findIndex((t) => t.id === activeTab);
+  const prevTab = activeIndex > 0 ? FORM_TABS[activeIndex - 1] : null;
+  const nextTab = activeIndex < FORM_TABS.length - 1 ? FORM_TABS[activeIndex + 1] : null;
 
   return (
     <ModalShell
@@ -299,17 +327,41 @@ export function ApplicationFormModal({
       description={
         isEditing
           ? 'Update application details without altering permanent status history.'
-          : 'Paste a public job URL to prefill details or fill in manually.'
+          : 'Paste a public job URL to prefill or enter essential details below.'
       }
       closeLabel="Close application modal"
       onClose={onClose}
       maxWidthClassName="sm:max-w-2xl lg:max-w-3xl"
       footer={
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="hidden text-xs text-muted-foreground sm:block">
-            Fields marked with * are required.
-          </p>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+          <div className="flex items-center gap-2">
+            {prevTab && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setActiveTab(prevTab.id)}
+                className="w-full sm:w-auto"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Previous</span>
+              </Button>
+            )}
+            {nextTab && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setActiveTab(nextTab.id)}
+                className="w-full sm:w-auto"
+              >
+                <span>Next: {nextTab.shortLabel.replace(/^\d+\.\s*/, '')}</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            )}
+          </div>
+
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
             <Button
               type="button"
               variant="outline"
@@ -331,55 +383,56 @@ export function ApplicationFormModal({
         </div>
       }
     >
-      <div className="space-y-4 sm:space-y-5">
-        {!isEditing && (
-          <div className="space-y-2.5 rounded-xl border border-primary/20 bg-accent/50 p-3.5 sm:p-4">
-            <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/15 text-primary">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              </span>
-              <label htmlFor="extract-job-url" className="text-xs font-semibold text-foreground">
-                Quick prefill from job URL
-              </label>
-            </div>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Input
-                id="extract-job-url"
-                type="url"
-                placeholder="https://company.com/careers/role"
-                value={extractUrlInput}
-                onChange={(e) => setExtractUrlInput(e.target.value)}
-                className="flex-1"
-              />
-              <Button
+      <div className="space-y-4">
+        <div
+          role="tablist"
+          aria-label="Application form sections"
+          className="grid grid-cols-3 gap-1.5 rounded-xl border bg-muted/50 p-1"
+        >
+          {FORM_TABS.map(({ id, label, shortLabel, icon: Icon }) => {
+            const active = activeTab === id;
+            const hasErr = tabHasErrors[id];
+            return (
+              <button
+                key={id}
                 type="button"
-                variant="outline"
-                className="w-full shrink-0 sm:w-auto"
-                onClick={() => void handleExtractUrl()}
-                disabled={extractUrl.isPending || !extractUrlInput.trim()}
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(id)}
+                className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3 ${
+                  active
+                    ? 'bg-card text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
               >
-                <Link2 className="h-4 w-4" aria-hidden="true" />
-                <span>{extractUrl.isPending ? 'Extracting...' : 'Extract'}</span>
-              </Button>
-            </div>
-            {extractMessage && <p className="text-xs text-muted-foreground">{extractMessage}</p>}
-          </div>
-        )}
+                <Icon className="hidden h-3.5 w-3.5 shrink-0 sm:block" aria-hidden="true" />
+                <span className="truncate sm:hidden">{shortLabel}</span>
+                <span className="hidden truncate sm:inline">{label}</span>
+                {hasErr && (
+                  <span
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-destructive"
+                    aria-label="Section has validation errors"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
 
         {duplicates.length > 0 && (
           <div
             role="alert"
-            className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm"
+            className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm"
           >
             <p className="font-medium">Potential duplicate application detected:</p>
-            <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
+            <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-muted-foreground">
               {duplicates.map((dup) => (
                 <li key={dup.id}>
                   {dup.companyName} — {dup.jobTitle} ({dup.statusName})
                 </li>
               ))}
             </ul>
-            <label className="mt-2.5 flex min-h-[36px] cursor-pointer items-center gap-2 text-xs font-medium">
+            <label className="mt-2 flex min-h-[36px] cursor-pointer items-center gap-2 text-xs font-medium">
               <input
                 type="checkbox"
                 checked={confirmedDuplicate}
@@ -402,17 +455,48 @@ export function ApplicationFormModal({
 
         <form
           id="application-form"
-          onSubmit={(e) => void handleSubmit(onSubmit)(e)}
-          className="space-y-4 sm:space-y-5"
+          onSubmit={(e) => void handleSubmit(onSubmit, handleInvalid)(e)}
           noValidate
         >
-          <section className="space-y-3 rounded-xl border bg-muted/20 p-3.5 sm:p-4">
-            <div className="flex items-center gap-2">
-              <Briefcase className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Role & Company
-              </h3>
-            </div>
+          <div className={activeTab === 'core' ? 'space-y-4' : 'hidden'}>
+            {!isEditing && (
+              <div className="space-y-2 rounded-xl border border-primary/20 bg-accent/50 p-3">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-6 w-6 items-center justify-center rounded-md bg-primary/15 text-primary">
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                  <label
+                    htmlFor="extract-job-url"
+                    className="text-xs font-semibold text-foreground"
+                  >
+                    Quick prefill from job URL
+                  </label>
+                </div>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <Input
+                    id="extract-job-url"
+                    type="url"
+                    placeholder="https://company.com/careers/role"
+                    value={extractUrlInput}
+                    onChange={(e) => setExtractUrlInput(e.target.value)}
+                    className="flex-1"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full shrink-0 sm:w-auto"
+                    onClick={() => void handleExtractUrl()}
+                    disabled={extractUrl.isPending || !extractUrlInput.trim()}
+                  >
+                    <Link2 className="h-4 w-4" aria-hidden="true" />
+                    <span>{extractUrl.isPending ? 'Extracting...' : 'Extract'}</span>
+                  </Button>
+                </div>
+                {extractMessage && (
+                  <p className="text-xs text-muted-foreground">{extractMessage}</p>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <FormField
@@ -476,15 +560,7 @@ export function ApplicationFormModal({
               <FormField label="Applied date" htmlFor="appliedAt">
                 <Input id="appliedAt" type="date" {...register('appliedAt')} />
               </FormField>
-            </div>
-          </section>
 
-          <section className="space-y-3 rounded-xl border bg-muted/20 p-3.5 sm:p-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Work Setup & Tracking
-            </h3>
-
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <FormField label="Work mode" htmlFor="workMode">
                 <Select id="workMode" {...register('workMode')}>
                   <option value="">Select mode</option>
@@ -499,6 +575,20 @@ export function ApplicationFormModal({
               <FormField label="Job location" htmlFor="location" error={errors.location?.message}>
                 <Input id="location" placeholder="Bengaluru / Remote" {...register('location')} />
               </FormField>
+            </div>
+          </div>
+
+          <div className={activeTab === 'tracking' ? 'space-y-4' : 'hidden'}>
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <FormField label="Priority" htmlFor="priority">
+                <Select id="priority" {...register('priority')}>
+                  {Object.values(Priority).map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
 
               <FormField label="Employment type" htmlFor="employmentType">
                 <Select id="employmentType" {...register('employmentType')}>
@@ -506,16 +596,6 @@ export function ApplicationFormModal({
                   {Object.values(EmploymentType).map((t) => (
                     <option key={t} value={t}>
                       {t}
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
-
-              <FormField label="Priority" htmlFor="priority">
-                <Select id="priority" {...register('priority')}>
-                  {Object.values(Priority).map((p) => (
-                    <option key={p} value={p}>
-                      {p}
                     </option>
                   ))}
                 </Select>
@@ -537,7 +617,7 @@ export function ApplicationFormModal({
             </div>
 
             {tags.length > 0 && (
-              <div className="space-y-2 pt-1">
+              <div className="space-y-2">
                 <span className="block text-xs font-medium text-foreground">Tags</span>
                 <div className="flex flex-wrap gap-2">
                   {tags.map((tag) => {
@@ -565,112 +645,83 @@ export function ApplicationFormModal({
             <FormField label="Personal notes" htmlFor="notes" error={errors.notes?.message}>
               <Textarea
                 id="notes"
-                rows={2}
+                rows={4}
                 placeholder="Referral contact, key requirements, or prep reminders..."
                 {...register('notes')}
               />
             </FormField>
-          </section>
+          </div>
 
-          <div className="rounded-xl border bg-card">
-            <button
-              type="button"
-              aria-expanded={detailsExpanded}
-              onClick={() => setShowMoreDetails((prev) => !prev)}
-              className="flex min-h-[44px] w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-4"
+          <div className={activeTab === 'company' ? 'space-y-4' : 'hidden'}>
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              <FormField
+                label="Company website"
+                htmlFor="companyWebsite"
+                error={errors.companyWebsite?.message}
+              >
+                <Input
+                  id="companyWebsite"
+                  type="url"
+                  placeholder="https://company.com"
+                  {...register('companyWebsite')}
+                />
+              </FormField>
+
+              <FormField
+                label="Company HQ / location"
+                htmlFor="companyLocation"
+                error={errors.companyLocation?.message}
+              >
+                <Input
+                  id="companyLocation"
+                  placeholder="San Francisco / Bengaluru"
+                  {...register('companyLocation')}
+                />
+              </FormField>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <FormField label="Min salary" htmlFor="salaryMin" error={errors.salaryMin?.message}>
+                <Input
+                  id="salaryMin"
+                  type="number"
+                  min={0}
+                  placeholder="0"
+                  {...register('salaryMin')}
+                />
+              </FormField>
+
+              <FormField label="Max salary" htmlFor="salaryMax" error={errors.salaryMax?.message}>
+                <Input
+                  id="salaryMax"
+                  type="number"
+                  min={0}
+                  placeholder="0"
+                  {...register('salaryMax')}
+                />
+              </FormField>
+
+              <FormField
+                label="Currency"
+                htmlFor="salaryCurrency"
+                className="col-span-2 sm:col-span-1"
+              >
+                <Input id="salaryCurrency" {...register('salaryCurrency')} />
+              </FormField>
+            </div>
+
+            <FormField
+              label="Job description (optional)"
+              htmlFor="jobDescription"
+              error={errors.jobDescription?.message}
             >
-              <span>Compensation, Company Info & Job Description</span>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-                <span>Optional</span>
-                {detailsExpanded ? (
-                  <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                )}
-              </span>
-            </button>
-
-            {detailsExpanded && (
-              <div className="space-y-3.5 border-t p-3.5 sm:p-4">
-                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                  <FormField
-                    label="Company website"
-                    htmlFor="companyWebsite"
-                    error={errors.companyWebsite?.message}
-                  >
-                    <Input
-                      id="companyWebsite"
-                      type="url"
-                      placeholder="https://company.com"
-                      {...register('companyWebsite')}
-                    />
-                  </FormField>
-
-                  <FormField
-                    label="Company HQ / location"
-                    htmlFor="companyLocation"
-                    error={errors.companyLocation?.message}
-                  >
-                    <Input
-                      id="companyLocation"
-                      placeholder="San Francisco / Bengaluru"
-                      {...register('companyLocation')}
-                    />
-                  </FormField>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  <FormField
-                    label="Min salary"
-                    htmlFor="salaryMin"
-                    error={errors.salaryMin?.message}
-                  >
-                    <Input
-                      id="salaryMin"
-                      type="number"
-                      min={0}
-                      placeholder="0"
-                      {...register('salaryMin')}
-                    />
-                  </FormField>
-
-                  <FormField
-                    label="Max salary"
-                    htmlFor="salaryMax"
-                    error={errors.salaryMax?.message}
-                  >
-                    <Input
-                      id="salaryMax"
-                      type="number"
-                      min={0}
-                      placeholder="0"
-                      {...register('salaryMax')}
-                    />
-                  </FormField>
-
-                  <FormField
-                    label="Currency"
-                    htmlFor="salaryCurrency"
-                    className="col-span-2 sm:col-span-1"
-                  >
-                    <Input id="salaryCurrency" {...register('salaryCurrency')} />
-                  </FormField>
-                </div>
-
-                <FormField
-                  label="Job description (optional)"
-                  htmlFor="jobDescription"
-                  error={errors.jobDescription?.message}
-                >
-                  <Textarea
-                    id="jobDescription"
-                    rows={3}
-                    placeholder="Paste role responsibilities or requirements..."
-                    {...register('jobDescription')}
-                  />
-                </FormField>
-              </div>
-            )}
+              <Textarea
+                id="jobDescription"
+                rows={4}
+                placeholder="Paste role responsibilities or requirements..."
+                {...register('jobDescription')}
+              />
+            </FormField>
           </div>
         </form>
       </div>

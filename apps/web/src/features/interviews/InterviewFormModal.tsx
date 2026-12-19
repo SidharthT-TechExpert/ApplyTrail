@@ -5,8 +5,9 @@ import {
   InterviewOutcome,
   InterviewType,
 } from '@jobtrack/shared';
+import { ArrowLeft, ArrowRight, Calendar, FileText } from 'lucide-react';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { type FieldErrors, useForm } from 'react-hook-form';
 import { ModalShell } from '@/components/shared/ModalShell';
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
@@ -53,6 +54,7 @@ export function InterviewFormModal({
   const createMutation = useCreateInterviewMutation();
   const updateMutation = useUpdateInterviewMutation();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'schedule' | 'prep'>('schedule');
 
   const isEditing = Boolean(initialInterview);
 
@@ -84,6 +86,20 @@ export function InterviewFormModal({
   });
 
   const isPending = createMutation.isPending || updateMutation.isPending;
+
+  const handleInvalid = (errs: FieldErrors<InterviewFormValues>) => {
+    if (
+      errs.applicationId ||
+      errs.roundName ||
+      errs.scheduledAt ||
+      errs.timezone ||
+      errs.durationMinutes
+    ) {
+      setActiveTab('schedule');
+    } else {
+      setActiveTab('prep');
+    }
+  };
 
   const onSubmit = async (values: InterviewFormValues) => {
     setServerError(null);
@@ -142,46 +158,109 @@ export function InterviewFormModal({
       onClose={onClose}
       maxWidthClassName="sm:max-w-2xl"
       footer={
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full sm:w-auto"
-            onClick={onClose}
-            disabled={isPending}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form="interview-form"
-            className="w-full sm:w-auto"
-            disabled={isPending}
-          >
-            {isPending ? 'Saving...' : isEditing ? 'Update Interview' : 'Schedule Interview'}
-          </Button>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            {activeTab === 'schedule' ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full sm:w-auto"
+                onClick={() => setActiveTab('prep')}
+              >
+                <span>Next: Prep & Link</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="w-full sm:w-auto"
+                onClick={() => setActiveTab('schedule')}
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Back to Schedule</span>
+              </Button>
+            )}
+          </div>
+
+          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full sm:w-auto"
+              onClick={onClose}
+              disabled={isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="interview-form"
+              className="w-full sm:w-auto"
+              disabled={isPending}
+            >
+              {isPending ? 'Saving...' : isEditing ? 'Update Interview' : 'Schedule Interview'}
+            </Button>
+          </div>
         </div>
       }
     >
-      <form
-        id="interview-form"
-        onSubmit={(e) => void form.handleSubmit(onSubmit)(e)}
-        className="space-y-4 sm:space-y-5"
-      >
-        {serverError && (
-          <div
-            role="alert"
-            className="rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive-text"
+      <div className="space-y-4">
+        <div
+          role="tablist"
+          aria-label="Interview form sections"
+          className="grid grid-cols-2 gap-1.5 rounded-xl border bg-muted/50 p-1"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'schedule'}
+            onClick={() => setActiveTab('schedule')}
+            className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              activeTab === 'schedule'
+                ? 'bg-card text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
           >
-            {serverError}
-          </div>
-        )}
+            <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>1. Round & Schedule</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'prep'}
+            onClick={() => setActiveTab('prep')}
+            className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              activeTab === 'prep'
+                ? 'bg-card text-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>2. Prep & Feedback</span>
+          </button>
+        </div>
 
-        <section className="space-y-3 rounded-xl border bg-muted/20 p-3.5 sm:p-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Round & Schedule
-          </h3>
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <form
+          id="interview-form"
+          onSubmit={(e) => void form.handleSubmit(onSubmit, handleInvalid)(e)}
+        >
+          {serverError && (
+            <div
+              role="alert"
+              className="mb-4 rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive-text"
+            >
+              {serverError}
+            </div>
+          )}
+
+          <div
+            className={
+              activeTab === 'schedule' ? 'grid grid-cols-1 gap-3.5 sm:grid-cols-2' : 'hidden'
+            }
+          >
             <FormField
               label="Application"
               htmlFor="int-app"
@@ -266,13 +345,10 @@ export function InterviewFormModal({
               </Select>
             </FormField>
           </div>
-        </section>
 
-        <section className="space-y-3 rounded-xl border bg-muted/20 p-3.5 sm:p-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-            Logistics & Preparation
-          </h3>
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div
+            className={activeTab === 'prep' ? 'grid grid-cols-1 gap-3.5 sm:grid-cols-2' : 'hidden'}
+          >
             <FormField
               label="Meeting URL"
               htmlFor="int-url"
@@ -299,7 +375,7 @@ export function InterviewFormModal({
               htmlFor="int-prep"
               className="sm:col-span-2"
             >
-              <Textarea id="int-prep" rows={2} {...form.register('preparationNotes')} />
+              <Textarea id="int-prep" rows={3} {...form.register('preparationNotes')} />
             </FormField>
 
             <FormField
@@ -307,11 +383,11 @@ export function InterviewFormModal({
               htmlFor="int-feedback"
               className="sm:col-span-2"
             >
-              <Textarea id="int-feedback" rows={2} {...form.register('feedback')} />
+              <Textarea id="int-feedback" rows={3} {...form.register('feedback')} />
             </FormField>
           </div>
-        </section>
-      </form>
+        </form>
+      </div>
     </ModalShell>
   );
 }
