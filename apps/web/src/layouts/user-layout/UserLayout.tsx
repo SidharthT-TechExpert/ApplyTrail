@@ -69,7 +69,7 @@ export function UserLayout() {
         brandSlot={<ApplyTrailLogo size="md" />}
         headerTitle="Application Workspace"
         headerActionsSlot={
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <form onSubmit={handleGlobalSearch} className="relative hidden lg:block">
               <Search
                 className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground"
@@ -81,17 +81,17 @@ export function UserLayout() {
                 onChange={(e) => setGlobalQuery(e.target.value)}
                 placeholder="Search applications..."
                 aria-label="Global application search"
-                className="h-8 w-52 rounded-lg pl-8 text-xs"
+                className="h-9 w-52 rounded-lg pl-8 text-xs"
               />
             </form>
             <Button
               type="button"
               size="sm"
-              className="rounded-lg shadow-sm"
+              className="rounded-lg px-2.5 shadow-sm sm:px-3"
               aria-label="Quick add application"
               onClick={() => setQuickAddOpen(true)}
             >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
               <span className="hidden sm:inline">Add Application</span>
             </Button>
             <NotificationBell />

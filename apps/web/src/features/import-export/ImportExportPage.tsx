@@ -6,6 +6,7 @@ import { ErrorState, LoadingSkeleton } from '@/components/shared/StateFeedback';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select } from '@/components/ui/select';
 import { CsvImportCard } from '@/features/import-export/CsvImportCard';
 import { useAuth } from '@/hooks/use-auth';
 import {
@@ -14,6 +15,7 @@ import {
   useImportExportJobsQuery,
   useRestoreBackupMutation,
 } from '@/hooks/use-import-export';
+import { useIsMobile } from '@/hooks/use-media-query';
 import { ApiClientError } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/date-utils';
 import {
@@ -25,6 +27,7 @@ import {
 
 export function ImportExportPage() {
   const { user } = useAuth();
+  const isMobile = useIsMobile();
   const jobsQuery = useImportExportJobsQuery(1);
   const csvExport = useCsvExportMutation();
   const createBackup = useCreateBackupMutation();
@@ -44,9 +47,6 @@ export function ImportExportPage() {
   const [restoreResult, setRestoreResult] = useState<RestoreBackupResponse | null>(null);
   const [restoreConfirmOpen, setRestoreConfirmOpen] = useState(false);
   const [backupError, setBackupError] = useState<string | null>(null);
-
-  const selectClass =
-    'h-8 rounded-md border border-input bg-card px-2.5 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
   const handleExportCsv = async () => {
     setExportStatusMsg(null);
@@ -131,7 +131,7 @@ export function ImportExportPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <CsvImportCard selectClass={selectClass} />
+        <CsvImportCard />
 
         <div className="min-w-0 space-y-6">
           <Card>
@@ -145,40 +145,40 @@ export function ImportExportPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <select
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+                <Select
                   aria-label="CSV export scope"
+                  wrapperClassName="w-full sm:w-56"
                   value={exportScope}
                   onChange={(e) => setExportScope(e.target.value as 'all' | 'filtered')}
-                  className={selectClass}
                 >
                   <option value="all">All non-trashed applications</option>
                   <option value="filtered">Filter by lifecycle state</option>
-                </select>
+                </Select>
                 {exportScope === 'filtered' && (
-                  <select
+                  <Select
                     aria-label="Archive state filter"
+                    wrapperClassName="w-full sm:w-44"
                     value={exportArchiveState}
                     onChange={(e) =>
                       setExportArchiveState(e.target.value as 'active' | 'archived' | 'all')
                     }
-                    className={selectClass}
                   >
                     <option value="all">Active & Archived</option>
                     <option value="active">Active Only</option>
                     <option value="archived">Archived Only</option>
-                  </select>
+                  </Select>
                 )}
                 <Button
                   type="button"
-                  size="sm"
+                  className="w-full sm:w-auto"
                   disabled={csvExport.isPending}
                   onClick={() => {
                     void handleExportCsv();
                   }}
                 >
-                  <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                  {csvExport.isPending ? 'Exporting...' : 'Export CSV'}
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>{csvExport.isPending ? 'Exporting...' : 'Export CSV'}</span>
                 </Button>
               </div>
               {exportError && (
@@ -207,26 +207,26 @@ export function ImportExportPage() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <select
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+                <Select
                   aria-label="Backup format"
+                  wrapperClassName="w-full sm:w-56"
                   value={backupFormat}
                   onChange={(e) => setBackupFormat(e.target.value as 'zip' | 'json')}
-                  className={selectClass}
                 >
                   <option value="zip">ZIP Archive (Recommended)</option>
                   <option value="json">Raw JSON (v1.0)</option>
-                </select>
+                </Select>
                 <Button
                   type="button"
-                  size="sm"
+                  className="w-full sm:w-auto"
                   disabled={createBackup.isPending}
                   onClick={() => {
                     void handleCreateBackup();
                   }}
                 >
-                  <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                  {createBackup.isPending ? 'Packaging...' : 'Download Full Backup'}
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span>{createBackup.isPending ? 'Packaging...' : 'Download Full Backup'}</span>
                 </Button>
               </div>
 
@@ -304,6 +304,25 @@ export function ImportExportPage() {
             <p className="text-xs text-muted-foreground">
               No import/export or backup jobs run yet.
             </p>
+          ) : isMobile ? (
+            <div className="space-y-3">
+              {(jobsQuery.data?.items ?? []).map((job) => (
+                <div key={job.id} className="space-y-1.5 rounded-xl border bg-muted/20 p-3 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-foreground">{job.type}</span>
+                    <Badge variant="secondary">{job.status}</Badge>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    {formatDateTime(job.createdAt, user?.timezone)}
+                  </p>
+                  <p className="break-words font-mono text-[11px] text-muted-foreground">
+                    {Object.entries(job.resultSummary ?? {})
+                      .map(([k, v]) => `${k}: ${String(v)}`)
+                      .join(' · ') || '—'}
+                  </p>
+                </div>
+              ))}
+            </div>
           ) : (
             <table className="w-full text-left text-xs">
               <thead className="border-b text-muted-foreground">

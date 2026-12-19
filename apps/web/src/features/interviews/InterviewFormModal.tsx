@@ -5,12 +5,14 @@ import {
   InterviewOutcome,
   InterviewType,
 } from '@jobtrack/shared';
-import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { ModalShell } from '@/components/shared/ModalShell';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { useApplicationsList } from '@/hooks/use-applications';
 import { useAuth } from '@/hooks/use-auth';
 import { useCreateInterviewMutation, useUpdateInterviewMutation } from '@/hooks/use-engagement';
@@ -81,17 +83,6 @@ export function InterviewFormModal({
     },
   });
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
-
-  if (!open) return null;
-
   const isPending = createMutation.isPending || updateMutation.isPending;
 
   const onSubmit = async (values: InterviewFormValues) => {
@@ -142,232 +133,185 @@ export function InterviewFormModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="interview-modal-title"
-    >
-      <Card className="max-h-[90vh] w-full max-w-2xl overflow-y-auto shadow-lg">
-        <CardHeader className="flex flex-row items-start justify-between gap-4 border-b">
-          <div>
-            <CardTitle id="interview-modal-title">
-              {isEditing ? 'Edit Interview Round' : 'Schedule Interview Round'}
-            </CardTitle>
-            <CardDescription>
-              Automatic 24h and 1h reminders are scheduled for upcoming rounds.
-            </CardDescription>
-          </div>
+    <ModalShell
+      open={open}
+      titleId="interview-modal-title"
+      title={isEditing ? 'Edit Interview Round' : 'Schedule Interview Round'}
+      description="Automatic 24h and 1h reminders are scheduled for upcoming rounds."
+      closeLabel="Close modal"
+      onClose={onClose}
+      maxWidthClassName="sm:max-w-2xl"
+      footer={
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button
             type="button"
-            variant="ghost"
-            size="sm"
-            aria-label="Close modal"
+            variant="outline"
+            className="w-full sm:w-auto"
             onClick={onClose}
+            disabled={isPending}
           >
-            <X className="h-4 w-4" aria-hidden="true" />
+            Cancel
           </Button>
-        </CardHeader>
+          <Button
+            type="submit"
+            form="interview-form"
+            className="w-full sm:w-auto"
+            disabled={isPending}
+          >
+            {isPending ? 'Saving...' : isEditing ? 'Update Interview' : 'Schedule Interview'}
+          </Button>
+        </div>
+      }
+    >
+      <form
+        id="interview-form"
+        onSubmit={(e) => void form.handleSubmit(onSubmit)(e)}
+        className="space-y-4 sm:space-y-5"
+      >
+        {serverError && (
+          <div
+            role="alert"
+            className="rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive-text"
+          >
+            {serverError}
+          </div>
+        )}
 
-        <CardContent className="p-5">
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-medium" htmlFor="int-app">
-                  Application
-                </label>
-                <select
-                  id="int-app"
-                  disabled={isEditing}
-                  {...form.register('applicationId')}
-                  className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <option value="">Select an application...</option>
-                  {applications.map((app) => (
-                    <option key={app.id} value={app.id}>
-                      {app.company.name} — {app.jobTitle}
-                    </option>
-                  ))}
-                </select>
-                {form.formState.errors.applicationId && (
-                  <p className="mt-1 text-xs text-destructive-text">
-                    {form.formState.errors.applicationId.message}
-                  </p>
-                )}
-              </div>
+        <section className="space-y-3 rounded-xl border bg-muted/20 p-3.5 sm:p-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Round & Schedule
+          </h3>
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <FormField
+              label="Application"
+              htmlFor="int-app"
+              className="sm:col-span-2"
+              error={form.formState.errors.applicationId?.message}
+            >
+              <Select id="int-app" disabled={isEditing} {...form.register('applicationId')}>
+                <option value="">Select an application...</option>
+                {applications.map((app) => (
+                  <option key={app.id} value={app.id}>
+                    {app.company.name} — {app.jobTitle}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
 
-              <div>
-                <label className="mb-1 block text-xs font-medium" htmlFor="int-round">
-                  Round Name
-                </label>
-                <Input
-                  id="int-round"
-                  placeholder="e.g., Technical Architecture"
-                  {...form.register('roundName')}
-                />
-                {form.formState.errors.roundName && (
-                  <p className="mt-1 text-xs text-destructive-text">
-                    {form.formState.errors.roundName.message}
-                  </p>
-                )}
-              </div>
+            <FormField
+              label="Round Name"
+              htmlFor="int-round"
+              error={form.formState.errors.roundName?.message}
+            >
+              <Input
+                id="int-round"
+                placeholder="e.g., Technical Architecture"
+                {...form.register('roundName')}
+              />
+            </FormField>
 
-              <div>
-                <label className="mb-1 block text-xs font-medium" htmlFor="int-type">
-                  Interview Type
-                </label>
-                <select
-                  id="int-type"
-                  {...form.register('interviewType')}
-                  className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {Object.values(InterviewType).map((t) => (
-                    <option key={t} value={t}>
-                      {t.replace(/_/g, ' ')}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <FormField label="Interview Type" htmlFor="int-type">
+              <Select id="int-type" {...form.register('interviewType')}>
+                {Object.values(InterviewType).map((t) => (
+                  <option key={t} value={t}>
+                    {t.replace(/_/g, ' ')}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
 
-              <div>
-                <label className="mb-1 block text-xs font-medium" htmlFor="int-when">
-                  Date & Time
-                </label>
-                <Input id="int-when" type="datetime-local" {...form.register('scheduledAt')} />
-                {form.formState.errors.scheduledAt && (
-                  <p className="mt-1 text-xs text-destructive-text">
-                    {form.formState.errors.scheduledAt.message}
-                  </p>
-                )}
-              </div>
+            <FormField
+              label="Date & Time"
+              htmlFor="int-when"
+              error={form.formState.errors.scheduledAt?.message}
+            >
+              <Input id="int-when" type="datetime-local" {...form.register('scheduledAt')} />
+            </FormField>
 
-              <div>
-                <label className="mb-1 block text-xs font-medium" htmlFor="int-tz">
-                  Interview Timezone
-                </label>
-                <select
-                  id="int-tz"
-                  {...form.register('timezone')}
-                  className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {tzOptions.map((tz) => (
-                    <option key={tz} value={tz}>
-                      {tz}
-                    </option>
-                  ))}
-                </select>
-                {form.formState.errors.timezone && (
-                  <p className="mt-1 text-xs text-destructive-text">
-                    {form.formState.errors.timezone.message}
-                  </p>
-                )}
-              </div>
+            <FormField
+              label="Interview Timezone"
+              htmlFor="int-tz"
+              error={form.formState.errors.timezone?.message}
+            >
+              <Select id="int-tz" {...form.register('timezone')}>
+                {tzOptions.map((tz) => (
+                  <option key={tz} value={tz}>
+                    {tz}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
 
-              <div>
-                <label className="mb-1 block text-xs font-medium" htmlFor="int-duration">
-                  Duration (min)
-                </label>
-                <Input
-                  id="int-duration"
-                  type="number"
-                  min={5}
-                  max={480}
-                  {...form.register('durationMinutes', { valueAsNumber: true })}
-                />
-                {form.formState.errors.durationMinutes && (
-                  <p className="mt-1 text-xs text-destructive-text">
-                    {form.formState.errors.durationMinutes.message}
-                  </p>
-                )}
-              </div>
+            <FormField
+              label="Duration (min)"
+              htmlFor="int-duration"
+              error={form.formState.errors.durationMinutes?.message}
+            >
+              <Input
+                id="int-duration"
+                type="number"
+                min={5}
+                max={480}
+                {...form.register('durationMinutes', { valueAsNumber: true })}
+              />
+            </FormField>
 
-              <div>
-                <label className="mb-1 block text-xs font-medium" htmlFor="int-outcome">
-                  Outcome
-                </label>
-                <select
-                  id="int-outcome"
-                  {...form.register('outcome')}
-                  className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {Object.values(InterviewOutcome).map((o) => (
-                    <option key={o} value={o}>
-                      {o}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <FormField label="Outcome" htmlFor="int-outcome">
+              <Select id="int-outcome" {...form.register('outcome')}>
+                {Object.values(InterviewOutcome).map((o) => (
+                  <option key={o} value={o}>
+                    {o}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+          </div>
+        </section>
 
-              <div>
-                <label className="mb-1 block text-xs font-medium" htmlFor="int-url">
-                  Meeting URL
-                </label>
-                <Input
-                  id="int-url"
-                  type="url"
-                  placeholder="https://meet.google.com/..."
-                  {...form.register('meetingUrl')}
-                />
-                {form.formState.errors.meetingUrl && (
-                  <p className="mt-1 text-xs text-destructive-text">
-                    {form.formState.errors.meetingUrl.message}
-                  </p>
-                )}
-              </div>
+        <section className="space-y-3 rounded-xl border bg-muted/20 p-3.5 sm:p-4">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Logistics & Preparation
+          </h3>
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <FormField
+              label="Meeting URL"
+              htmlFor="int-url"
+              error={form.formState.errors.meetingUrl?.message}
+            >
+              <Input
+                id="int-url"
+                type="url"
+                placeholder="https://meet.google.com/..."
+                {...form.register('meetingUrl')}
+              />
+            </FormField>
 
-              <div>
-                <label className="mb-1 block text-xs font-medium" htmlFor="int-interviewer">
-                  Interviewer Name
-                </label>
-                <Input
-                  id="int-interviewer"
-                  placeholder="Name or panel"
-                  {...form.register('interviewerName')}
-                />
-              </div>
+            <FormField label="Interviewer Name" htmlFor="int-interviewer">
+              <Input
+                id="int-interviewer"
+                placeholder="Name or panel"
+                {...form.register('interviewerName')}
+              />
+            </FormField>
 
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-medium" htmlFor="int-prep">
-                  Preparation Notes & Topics
-                </label>
-                <textarea
-                  id="int-prep"
-                  rows={2}
-                  {...form.register('preparationNotes')}
-                  className="w-full rounded-md border border-input bg-card p-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                />
-              </div>
+            <FormField
+              label="Preparation Notes & Topics"
+              htmlFor="int-prep"
+              className="sm:col-span-2"
+            >
+              <Textarea id="int-prep" rows={2} {...form.register('preparationNotes')} />
+            </FormField>
 
-              <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-medium" htmlFor="int-feedback">
-                  Feedback & Follow-up
-                </label>
-                <textarea
-                  id="int-feedback"
-                  rows={2}
-                  {...form.register('feedback')}
-                  className="w-full rounded-md border border-input bg-card p-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                />
-              </div>
-            </div>
-
-            {serverError && (
-              <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive-text">
-                {serverError}
-              </div>
-            )}
-
-            <div className="flex justify-end gap-2 pt-2">
-              <Button type="button" variant="outline" onClick={onClose}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? 'Saving...' : isEditing ? 'Update Interview' : 'Schedule Interview'}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
+            <FormField
+              label="Feedback & Follow-up"
+              htmlFor="int-feedback"
+              className="sm:col-span-2"
+            >
+              <Textarea id="int-feedback" rows={2} {...form.register('feedback')} />
+            </FormField>
+          </div>
+        </section>
+      </form>
+    </ModalShell>
   );
 }

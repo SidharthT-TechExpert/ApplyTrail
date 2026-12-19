@@ -40,10 +40,12 @@ import {
 import { useApplicationsList } from '@/hooks/use-applications';
 import { useAuth } from '@/hooks/use-auth';
 import { useRemindersQuery } from '@/hooks/use-engagement';
+import { useIsMobile } from '@/hooks/use-media-query';
 import { formatDateOnly, formatRelativeTime } from '@/lib/date-utils';
 
 export function DashboardPage() {
   const { user } = useAuth();
+  const isMobile = useIsMobile();
   const [filters, setFilters] = useState<DashboardFilterParams>({ preset: 'all' });
   const [showExtended, setShowExtended] = useState(false);
   const [trendGranularity, setTrendGranularity] = useState<'weekly' | 'monthly'>('weekly');
@@ -146,35 +148,34 @@ export function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Dashboard</h1>
+          <h1 className="text-xl font-bold tracking-tight sm:text-2xl">Dashboard</h1>
           <p className="text-sm text-muted-foreground">Your job application journey at a glance.</p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
           <Button
             type="button"
             variant="outline"
-            size="sm"
+            className="w-full sm:w-auto"
             onClick={() => setShowExtended((prev) => !prev)}
             aria-expanded={showExtended}
           >
-            <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+            <BarChart3 className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
             <span>{showExtended ? 'Hide extended metrics' : 'Extended metrics & goals'}</span>
             {showExtended ? (
-              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              <ChevronUp className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
             ) : (
-              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              <ChevronDown className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
             )}
           </Button>
           <Button
             type="button"
-            size="sm"
-            className="shadow-sm"
+            className="w-full shadow-sm sm:w-auto"
             onClick={() => setAddModalOpen(true)}
           >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
             <span>Add Application</span>
           </Button>
         </div>
@@ -191,9 +192,14 @@ export function DashboardPage() {
         />
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
-            {primaryKpis.map(({ label, value, icon: Icon, iconBg }) => (
-              <Card key={label} className="transition-shadow hover:shadow-md">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {primaryKpis.map(({ label, value, icon: Icon, iconBg }, index) => (
+              <Card
+                key={label}
+                className={`transition-shadow hover:shadow-md ${
+                  index === 0 ? 'col-span-2 sm:col-span-1' : ''
+                }`}
+              >
                 <CardContent className="flex items-center gap-3.5 p-4">
                   <div
                     className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${iconBg}`}
@@ -356,6 +362,46 @@ export function DashboardPage() {
                     <p className="mt-1 text-xs text-muted-foreground">
                       Try clearing the search box or add a new application.
                     </p>
+                  </div>
+                ) : isMobile ? (
+                  <div className="divide-y">
+                    {recentApps.map((app) => (
+                      <div key={app.id} className="space-y-2.5 p-3.5">
+                        <div className="flex items-start justify-between gap-2.5">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <CompanyAvatar
+                              name={app.company.name}
+                              className="h-8 w-8 shrink-0 text-xs"
+                            />
+                            <div className="min-w-0">
+                              <Link
+                                to={`/applications/${app.id}`}
+                                className="block truncate text-sm font-semibold text-foreground hover:text-primary"
+                              >
+                                {app.jobTitle}
+                              </Link>
+                              <p className="truncate text-xs text-muted-foreground">
+                                {app.company.name}
+                              </p>
+                            </div>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 shrink-0"
+                            aria-label={`Update status for ${app.company.name} ${app.jobTitle}`}
+                            onClick={() => setStatusDialogApp(app)}
+                          >
+                            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                          </Button>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+                          <ApplicationStatusBadge status={app.currentStatus} />
+                          <span>Applied {formatDateOnly(app.appliedAt, timeZone)}</span>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 ) : (
                   <div className="overflow-x-auto">

@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select } from '@/components/ui/select';
 import { useCsvImportMutation } from '@/hooks/use-import-export';
 import { ApiClientError } from '@/lib/api-client';
 import { readFileAsText } from '@/lib/file-utils';
@@ -32,7 +33,7 @@ const MAPPING_FIELDS: { key: CsvImportField; label: string; required?: boolean }
   { key: 'notes', label: 'Notes' },
 ];
 
-export function CsvImportCard({ selectClass }: { selectClass: string }) {
+export function CsvImportCard() {
   const csvImport = useCsvImportMutation();
   const [csvText, setCsvText] = useState('');
   const [csvPreview, setCsvPreview] = useState<CsvImportResponse | null>(null);
@@ -157,7 +158,7 @@ export function CsvImportCard({ selectClass }: { selectClass: string }) {
               )}
             </div>
 
-            <div className="grid max-h-60 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+            <div className="grid max-h-64 grid-cols-1 gap-3 overflow-y-auto pr-1 sm:grid-cols-2">
               {MAPPING_FIELDS.map((field) => {
                 const fieldErr = (
                   form.formState.errors.mapping as Record<string, { message?: string }> | undefined
@@ -165,23 +166,19 @@ export function CsvImportCard({ selectClass }: { selectClass: string }) {
                 return (
                   <div key={field.key} className="min-w-0">
                     <label
-                      className="mb-1 block text-[11px] font-medium text-muted-foreground"
+                      className="mb-1 block text-xs font-medium text-muted-foreground"
                       htmlFor={`map-${field.key}`}
                     >
                       {field.label} {field.required ? '*' : ''}
                     </label>
-                    <select
-                      id={`map-${field.key}`}
-                      {...form.register(`mapping.${field.key}`)}
-                      className={`${selectClass} w-full`}
-                    >
+                    <Select id={`map-${field.key}`} {...form.register(`mapping.${field.key}`)}>
                       <option value="">-- Ignore --</option>
                       {csvPreview.headers.map((h) => (
                         <option key={h} value={h}>
                           {h}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     {fieldErr && (
                       <p className="mt-0.5 text-[11px] text-destructive-text">{fieldErr}</p>
                     )}
@@ -190,7 +187,7 @@ export function CsvImportCard({ selectClass }: { selectClass: string }) {
               })}
             </div>
 
-            <label className="flex items-center gap-2 text-xs">
+            <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 text-xs">
               <input
                 type="checkbox"
                 {...form.register('skipDuplicates')}
@@ -267,11 +264,11 @@ export function CsvImportCard({ selectClass }: { selectClass: string }) {
               </p>
             )}
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
+                className="w-full sm:w-auto"
                 disabled={csvImport.isPending}
                 onClick={() => {
                   void handleRevalidateMapping();
@@ -281,7 +278,7 @@ export function CsvImportCard({ selectClass }: { selectClass: string }) {
               </Button>
               <Button
                 type="submit"
-                size="sm"
+                className="w-full sm:w-auto"
                 disabled={csvImport.isPending || csvPreview.validCount === 0}
               >
                 {csvImport.isPending

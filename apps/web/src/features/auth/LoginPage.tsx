@@ -138,7 +138,7 @@ export function LoginPage() {
                     type="email"
                     autoComplete="email"
                     placeholder="you@example.com"
-                    className="h-10 rounded-lg pl-9"
+                    className="pl-9"
                     aria-invalid={Boolean(errors.email)}
                     aria-describedby={errors.email ? 'email-error' : undefined}
                     {...register('email')}
@@ -168,7 +168,7 @@ export function LoginPage() {
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
                     placeholder="Enter your password"
-                    className="h-10 rounded-lg pl-9 pr-10"
+                    className="pl-9 pr-10"
                     aria-invalid={Boolean(errors.password)}
                     aria-describedby={errors.password ? 'password-error' : undefined}
                     {...register('password')}
@@ -214,7 +214,8 @@ export function LoginPage() {
 
               <Button
                 type="submit"
-                className="h-10 w-full rounded-lg font-medium shadow-sm"
+                size="lg"
+                className="w-full font-medium shadow-sm"
                 disabled={loginMutation.isPending}
               >
                 {loginMutation.isPending ? 'Signing in...' : 'Sign In'}
@@ -241,9 +242,10 @@ export function LoginPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="forgot-password-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-background/80 p-0 backdrop-blur-sm sm:items-center sm:p-4"
         >
-          <Card className="w-full max-w-md rounded-2xl p-6 shadow-xl">
+          <Card className="w-full max-w-md rounded-t-2xl p-5 shadow-xl sm:rounded-2xl sm:p-6">
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border sm:hidden" />
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h2 id="forgot-password-title" className="text-base font-semibold">

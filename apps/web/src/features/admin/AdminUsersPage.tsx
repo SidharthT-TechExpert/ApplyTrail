@@ -6,13 +6,16 @@ import { ErrorState, LoadingSkeleton } from '@/components/shared/StateFeedback';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select } from '@/components/ui/select';
 import { useAdminUsersQuery, useUpdateAdminUserStatusMutation } from '@/hooks/use-admin';
 import { useAuth } from '@/hooks/use-auth';
+import { useIsMobile } from '@/hooks/use-media-query';
 import { ApiClientError } from '@/lib/api-client';
 import { formatDateOnly } from '@/lib/date-utils';
 
 export function AdminUsersPage() {
   const { user: currentUser } = useAuth();
+  const isMobile = useIsMobile();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<AccountStatus | ''>('');
   const [page, setPage] = useState(1);
@@ -57,7 +60,7 @@ export function AdminUsersPage() {
         </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
         <div className="w-full sm:w-72">
           <SearchInput
             value={search}
@@ -69,14 +72,14 @@ export function AdminUsersPage() {
             ariaLabel="Search users by email"
           />
         </div>
-        <select
+        <Select
           aria-label="Filter users by account status"
+          wrapperClassName="w-full sm:w-48"
           value={statusFilter}
           onChange={(e) => {
             setStatusFilter(e.target.value as AccountStatus | '');
             setPage(1);
           }}
-          className="h-9 rounded-md border border-input bg-card px-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <option value="">All Statuses</option>
           {Object.values(AccountStatus).map((st) => (
@@ -84,7 +87,7 @@ export function AdminUsersPage() {
               {st}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {actionError && (
@@ -114,29 +117,22 @@ export function AdminUsersPage() {
             <p className="text-xs text-muted-foreground">No matching user accounts.</p>
           ) : (
             <>
-              <table className="w-full text-left text-xs">
-                <thead className="border-b text-muted-foreground">
-                  <tr>
-                    <th className="whitespace-nowrap py-2 pr-4 font-medium">Email</th>
-                    <th className="whitespace-nowrap py-2 pr-4 font-medium">Role</th>
-                    <th className="whitespace-nowrap py-2 pr-4 font-medium">Status</th>
-                    <th className="whitespace-nowrap py-2 pr-4 font-medium">Usage</th>
-                    <th className="whitespace-nowrap py-2 pr-4 font-medium">Created</th>
-                    <th className="whitespace-nowrap py-2 font-medium">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
+              {isMobile ? (
+                <div className="space-y-3">
                   {items.map((account) => {
                     const isSelf = account.id === currentUser?.id;
                     return (
-                      <tr key={account.id}>
-                        <td className="whitespace-nowrap py-2.5 pr-4 font-medium">
-                          {account.email}
-                        </td>
-                        <td className="whitespace-nowrap py-2.5 pr-4">
+                      <div
+                        key={account.id}
+                        className="space-y-2.5 rounded-xl border bg-muted/20 p-3 text-xs"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="break-all font-semibold text-foreground">
+                            {account.email}
+                          </span>
                           <Badge variant="outline">{account.role}</Badge>
-                        </td>
-                        <td className="whitespace-nowrap py-2.5 pr-4">
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
                           <Badge
                             variant={
                               account.accountStatus === AccountStatus.ACTIVE
@@ -148,54 +144,137 @@ export function AdminUsersPage() {
                           >
                             {account.accountStatus}
                           </Badge>
-                        </td>
-                        <td className="whitespace-nowrap py-2.5 pr-4 text-muted-foreground">
-                          {account.usage.applicationsCount} apps · {account.usage.interviewsCount}{' '}
-                          interviews
-                        </td>
-                        <td className="whitespace-nowrap py-2.5 pr-4">
-                          {formatDateOnly(account.createdAt, currentUser?.timezone)}
-                        </td>
-                        <td className="whitespace-nowrap py-2.5">
-                          <div className="flex items-center gap-1.5">
-                            {account.accountStatus !== AccountStatus.ACTIVE && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() =>
-                                  setPendingAction({
-                                    target: account,
-                                    nextStatus: AccountStatus.ACTIVE,
-                                  })
-                                }
-                              >
-                                Activate
-                              </Button>
-                            )}
-                            {account.accountStatus === AccountStatus.ACTIVE && !isSelf && (
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                onClick={() =>
-                                  setPendingAction({
-                                    target: account,
-                                    nextStatus: AccountStatus.SUSPENDED,
-                                  })
-                                }
-                              >
-                                Suspend
-                              </Button>
-                            )}
-                            {isSelf && <span className="text-muted-foreground">Current Owner</span>}
-                          </div>
-                        </td>
-                      </tr>
+                          <span className="text-muted-foreground">
+                            {account.usage.applicationsCount} apps · {account.usage.interviewsCount}{' '}
+                            interviews
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 border-t pt-2">
+                          <span className="text-muted-foreground">
+                            Created {formatDateOnly(account.createdAt, currentUser?.timezone)}
+                          </span>
+                          {account.accountStatus !== AccountStatus.ACTIVE && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                setPendingAction({
+                                  target: account,
+                                  nextStatus: AccountStatus.ACTIVE,
+                                })
+                              }
+                            >
+                              Activate
+                            </Button>
+                          )}
+                          {account.accountStatus === AccountStatus.ACTIVE && !isSelf && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                setPendingAction({
+                                  target: account,
+                                  nextStatus: AccountStatus.SUSPENDED,
+                                })
+                              }
+                            >
+                              Suspend
+                            </Button>
+                          )}
+                          {isSelf && <span className="text-muted-foreground">Current Owner</span>}
+                        </div>
+                      </div>
                     );
                   })}
-                </tbody>
-              </table>
+                </div>
+              ) : (
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b text-muted-foreground">
+                    <tr>
+                      <th className="whitespace-nowrap py-2 pr-4 font-medium">Email</th>
+                      <th className="whitespace-nowrap py-2 pr-4 font-medium">Role</th>
+                      <th className="whitespace-nowrap py-2 pr-4 font-medium">Status</th>
+                      <th className="whitespace-nowrap py-2 pr-4 font-medium">Usage</th>
+                      <th className="whitespace-nowrap py-2 pr-4 font-medium">Created</th>
+                      <th className="whitespace-nowrap py-2 font-medium">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y">
+                    {items.map((account) => {
+                      const isSelf = account.id === currentUser?.id;
+                      return (
+                        <tr key={account.id}>
+                          <td className="whitespace-nowrap py-2.5 pr-4 font-medium">
+                            {account.email}
+                          </td>
+                          <td className="whitespace-nowrap py-2.5 pr-4">
+                            <Badge variant="outline">{account.role}</Badge>
+                          </td>
+                          <td className="whitespace-nowrap py-2.5 pr-4">
+                            <Badge
+                              variant={
+                                account.accountStatus === AccountStatus.ACTIVE
+                                  ? 'default'
+                                  : account.accountStatus === AccountStatus.SUSPENDED
+                                    ? 'destructive'
+                                    : 'secondary'
+                              }
+                            >
+                              {account.accountStatus}
+                            </Badge>
+                          </td>
+                          <td className="whitespace-nowrap py-2.5 pr-4 text-muted-foreground">
+                            {account.usage.applicationsCount} apps · {account.usage.interviewsCount}{' '}
+                            interviews
+                          </td>
+                          <td className="whitespace-nowrap py-2.5 pr-4">
+                            {formatDateOnly(account.createdAt, currentUser?.timezone)}
+                          </td>
+                          <td className="whitespace-nowrap py-2.5">
+                            <div className="flex items-center gap-1.5">
+                              {account.accountStatus !== AccountStatus.ACTIVE && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    setPendingAction({
+                                      target: account,
+                                      nextStatus: AccountStatus.ACTIVE,
+                                    })
+                                  }
+                                >
+                                  Activate
+                                </Button>
+                              )}
+                              {account.accountStatus === AccountStatus.ACTIVE && !isSelf && (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() =>
+                                    setPendingAction({
+                                      target: account,
+                                      nextStatus: AccountStatus.SUSPENDED,
+                                    })
+                                  }
+                                >
+                                  Suspend
+                                </Button>
+                              )}
+                              {isSelf && (
+                                <span className="text-muted-foreground">Current Owner</span>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
 
               {meta && (
                 <div className="mt-4 flex items-center justify-between text-xs text-muted-foreground">

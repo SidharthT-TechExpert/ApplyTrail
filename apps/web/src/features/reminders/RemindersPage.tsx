@@ -5,16 +5,19 @@ import {
   ReminderStatus,
   ReminderType,
 } from '@jobtrack/shared';
-import { Plus, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
+import { ModalShell } from '@/components/shared/ModalShell';
 import { ReminderCard } from '@/components/shared/ReminderCard';
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/shared/StateFeedback';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
+import { Textarea } from '@/components/ui/textarea';
 import { useApplicationsList } from '@/hooks/use-applications';
 import { useAuth } from '@/hooks/use-auth';
 import {
@@ -72,15 +75,6 @@ export function RemindersPage() {
     },
   });
 
-  useEffect(() => {
-    if (!modalOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setModalOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [modalOpen]);
-
   const { activeList, historyList } = useMemo(() => {
     const active: ReminderItem[] = [];
     const history: ReminderItem[] = [];
@@ -137,8 +131,8 @@ export function RemindersPage() {
     completeMutation.isPending || snoozeMutation.isPending || deleteMutation.isPending;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="space-y-5 sm:space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">Follow-ups & Reminders</h1>
           <p className="text-sm text-muted-foreground">
@@ -146,22 +140,22 @@ export function RemindersPage() {
           </p>
         </div>
 
-        <Button type="button" size="sm" onClick={() => setModalOpen(true)}>
-          <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-          New Reminder
+        <Button type="button" className="w-full sm:w-auto" onClick={() => setModalOpen(true)}>
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          <span>New Reminder</span>
         </Button>
       </div>
 
       {actionError && (
         <div
           role="alert"
-          className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive-text"
+          className="rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive-text"
         >
           {actionError}
         </div>
       )}
 
-      <div className="inline-flex max-w-full flex-wrap rounded-md border bg-muted p-0.5">
+      <div className="grid w-full grid-cols-2 rounded-xl border bg-muted p-1 sm:inline-flex sm:w-auto">
         <Button
           type="button"
           size="sm"
@@ -231,139 +225,111 @@ export function RemindersPage() {
         </div>
       )}
 
-      {modalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="reminder-modal-title"
+      <ModalShell
+        open={modalOpen}
+        titleId="reminder-modal-title"
+        title="Create Follow-up Reminder"
+        description="Scheduled via Redis + BullMQ and backed by PostgreSQL."
+        closeLabel="Close modal"
+        onClose={() => setModalOpen(false)}
+        maxWidthClassName="sm:max-w-lg"
+        footer={
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full sm:w-auto"
+              onClick={() => setModalOpen(false)}
+              disabled={createMutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="reminder-form"
+              className="w-full sm:w-auto"
+              disabled={createMutation.isPending}
+            >
+              {createMutation.isPending ? 'Creating...' : 'Create Reminder'}
+            </Button>
+          </div>
+        }
+      >
+        <form
+          id="reminder-form"
+          onSubmit={(e) => void form.handleSubmit(onCreateSubmit)(e)}
+          className="space-y-4"
         >
-          <Card className="max-h-[90vh] w-full max-w-lg overflow-y-auto shadow-lg">
-            <CardHeader className="flex flex-row items-start justify-between border-b">
-              <div>
-                <CardTitle id="reminder-modal-title">Create Follow-up Reminder</CardTitle>
-                <CardDescription>
-                  Scheduled via Redis + BullMQ and backed by PostgreSQL.
-                </CardDescription>
-              </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                aria-label="Close modal"
-                onClick={() => setModalOpen(false)}
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </CardHeader>
-            <CardContent className="p-5">
-              <form onSubmit={form.handleSubmit(onCreateSubmit)} className="space-y-4">
-                <div>
-                  <label className="mb-1 block text-xs font-medium" htmlFor="rem-app">
-                    Application
-                  </label>
-                  <select
-                    id="rem-app"
-                    {...form.register('applicationId')}
-                    className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <option value="">Select an application...</option>
-                    {applications.map((app) => (
-                      <option key={app.id} value={app.id}>
-                        {app.company.name} — {app.jobTitle}
-                      </option>
-                    ))}
-                  </select>
-                  {form.formState.errors.applicationId && (
-                    <p className="mt-1 text-xs text-destructive-text">
-                      {form.formState.errors.applicationId.message}
-                    </p>
-                  )}
-                </div>
+          {serverError && (
+            <div
+              role="alert"
+              className="rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive-text"
+            >
+              {serverError}
+            </div>
+          )}
 
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block text-xs font-medium" htmlFor="rem-type">
-                      Type
-                    </label>
-                    <select
-                      id="rem-type"
-                      {...form.register('type')}
-                      className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                    >
-                      {Object.values(ReminderType).map((t) => (
-                        <option key={t} value={t}>
-                          {t.replace(/_/g, ' ')}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
+          <FormField
+            label="Application"
+            htmlFor="rem-app"
+            error={form.formState.errors.applicationId?.message}
+          >
+            <Select id="rem-app" {...form.register('applicationId')}>
+              <option value="">Select an application...</option>
+              {applications.map((app) => (
+                <option key={app.id} value={app.id}>
+                  {app.company.name} — {app.jobTitle}
+                </option>
+              ))}
+            </Select>
+          </FormField>
 
-                  <div>
-                    <label className="mb-1 block text-xs font-medium" htmlFor="rem-due">
-                      Due Date & Time ({userTimeZone})
-                    </label>
-                    <Input id="rem-due" type="datetime-local" {...form.register('dueAt')} />
-                    {form.formState.errors.dueAt && (
-                      <p className="mt-1 text-xs text-destructive-text">
-                        {form.formState.errors.dueAt.message}
-                      </p>
-                    )}
-                  </div>
-                </div>
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <FormField label="Type" htmlFor="rem-type">
+              <Select id="rem-type" {...form.register('type')}>
+                {Object.values(ReminderType).map((t) => (
+                  <option key={t} value={t}>
+                    {t.replace(/_/g, ' ')}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
 
-                <div>
-                  <label className="mb-1 block text-xs font-medium" htmlFor="rem-title">
-                    Reminder Title
-                  </label>
-                  <Input
-                    id="rem-title"
-                    placeholder="e.g., Follow up with hiring manager"
-                    {...form.register('title')}
-                  />
-                  {form.formState.errors.title && (
-                    <p className="mt-1 text-xs text-destructive-text">
-                      {form.formState.errors.title.message}
-                    </p>
-                  )}
-                </div>
+            <FormField
+              label={`Due Date & Time (${userTimeZone})`}
+              htmlFor="rem-due"
+              error={form.formState.errors.dueAt?.message}
+            >
+              <Input id="rem-due" type="datetime-local" {...form.register('dueAt')} />
+            </FormField>
+          </div>
 
-                <div>
-                  <label className="mb-1 block text-xs font-medium" htmlFor="rem-msg">
-                    Notes (optional)
-                  </label>
-                  <textarea
-                    id="rem-msg"
-                    rows={2}
-                    {...form.register('message')}
-                    className="w-full rounded-md border border-input bg-card p-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  />
-                  {form.formState.errors.message && (
-                    <p className="mt-1 text-xs text-destructive-text">
-                      {form.formState.errors.message.message}
-                    </p>
-                  )}
-                </div>
+          <FormField
+            label="Reminder Title"
+            htmlFor="rem-title"
+            error={form.formState.errors.title?.message}
+          >
+            <Input
+              id="rem-title"
+              placeholder="e.g., Follow up with hiring manager"
+              {...form.register('title')}
+            />
+          </FormField>
 
-                {serverError && (
-                  <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive-text">
-                    {serverError}
-                  </div>
-                )}
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <Button type="button" variant="outline" onClick={() => setModalOpen(false)}>
-                    Cancel
-                  </Button>
-                  <Button type="submit" disabled={createMutation.isPending}>
-                    {createMutation.isPending ? 'Creating...' : 'Create Reminder'}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      )}
+          <FormField
+            label="Notes (optional)"
+            htmlFor="rem-msg"
+            error={form.formState.errors.message?.message}
+          >
+            <Textarea
+              id="rem-msg"
+              rows={2}
+              placeholder="Any message or context for this follow-up..."
+              {...form.register('message')}
+            />
+          </FormField>
+        </form>
+      </ModalShell>
 
       <ConfirmDialog
         open={Boolean(deletingReminder)}

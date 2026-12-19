@@ -6,7 +6,9 @@ import { useForm } from 'react-hook-form';
 import { ErrorState, LoadingSkeleton } from '@/components/shared/StateFeedback';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { useAuth, useChangePassword, useUpdateProfile } from '@/hooks/use-auth';
 import {
   useFetchVapidPublicKeyMutation,
@@ -254,24 +256,21 @@ export function SettingsPage() {
         <CardContent>
           <form
             onSubmit={profileForm.handleSubmit(onSubmitProfile)}
-            className="flex flex-col gap-3 sm:flex-row sm:items-end"
+            className="flex flex-col gap-3.5 sm:flex-row sm:items-end"
           >
-            <div className="flex-1">
-              <label className="mb-1 block text-xs font-medium" htmlFor="prof-fullname">
-                Full Name
-              </label>
+            <FormField
+              label="Full Name"
+              htmlFor="prof-fullname"
+              className="flex-1"
+              error={profileForm.formState.errors.fullName?.message}
+            >
               <Input
                 id="prof-fullname"
                 placeholder="John Doe"
                 {...profileForm.register('fullName')}
               />
-              {profileForm.formState.errors.fullName && (
-                <p className="mt-1 text-xs text-destructive-text">
-                  {profileForm.formState.errors.fullName.message}
-                </p>
-              )}
-            </div>
-            <Button type="submit" disabled={updateProfile.isPending}>
+            </FormField>
+            <Button type="submit" className="w-full sm:w-auto" disabled={updateProfile.isPending}>
               {updateProfile.isPending ? 'Saving...' : 'Save Profile'}
             </Button>
           </form>
@@ -295,33 +294,26 @@ export function SettingsPage() {
           </CardHeader>
           <CardContent>
             <form onSubmit={prefForm.handleSubmit(onSavePreferences)} className="space-y-4">
-              <div>
-                <label className="mb-1 block text-xs font-medium" htmlFor="pref-tz">
-                  Display Timezone
-                </label>
-                <select
-                  id="pref-tz"
-                  {...prefForm.register('timezone')}
-                  className="h-9 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
+              <FormField
+                label="Display Timezone"
+                htmlFor="pref-tz"
+                error={prefForm.formState.errors.timezone?.message}
+              >
+                <Select id="pref-tz" {...prefForm.register('timezone')}>
                   {timezoneOptions.map((tz) => (
                     <option key={tz} value={tz}>
                       {tz}
                     </option>
                   ))}
-                </select>
-                {prefForm.formState.errors.timezone && (
-                  <p className="mt-1 text-xs text-destructive-text">
-                    {prefForm.formState.errors.timezone.message}
-                  </p>
-                )}
-              </div>
+                </Select>
+              </FormField>
 
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-medium" htmlFor="pref-followup">
-                    Follow-up after apply (days)
-                  </label>
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                <FormField
+                  label="Follow-up after apply (days)"
+                  htmlFor="pref-followup"
+                  error={prefForm.formState.errors.followUpAfterApplyDays?.message}
+                >
                   <Input
                     id="pref-followup"
                     type="number"
@@ -329,16 +321,12 @@ export function SettingsPage() {
                     max={90}
                     {...prefForm.register('followUpAfterApplyDays', { valueAsNumber: true })}
                   />
-                  {prefForm.formState.errors.followUpAfterApplyDays && (
-                    <p className="mt-1 text-xs text-destructive-text">
-                      {prefForm.formState.errors.followUpAfterApplyDays.message}
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium" htmlFor="pref-noresp">
-                    No-response alert (days)
-                  </label>
+                </FormField>
+                <FormField
+                  label="No-response alert (days)"
+                  htmlFor="pref-noresp"
+                  error={prefForm.formState.errors.noResponseDays?.message}
+                >
                   <Input
                     id="pref-noresp"
                     type="number"
@@ -346,26 +334,35 @@ export function SettingsPage() {
                     max={180}
                     {...prefForm.register('noResponseDays', { valueAsNumber: true })}
                   />
-                  {prefForm.formState.errors.noResponseDays && (
-                    <p className="mt-1 text-xs text-destructive-text">
-                      {prefForm.formState.errors.noResponseDays.message}
-                    </p>
-                  )}
-                </div>
+                </FormField>
               </div>
 
-              <div className="space-y-2 rounded-md border p-3">
-                <p className="text-xs font-semibold">Notification Channels</p>
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" {...prefForm.register('inApp')} />
+              <div className="space-y-2 rounded-xl border bg-muted/20 p-3.5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Notification Channels
+                </p>
+                <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1 text-sm hover:bg-muted/50">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded border-input accent-primary"
+                    {...prefForm.register('inApp')}
+                  />
                   <span>In-app notifications</span>
                 </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" {...prefForm.register('email')} />
+                <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1 text-sm hover:bg-muted/50">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded border-input accent-primary"
+                    {...prefForm.register('email')}
+                  />
                   <span>Email notifications (SMTP when configured)</span>
                 </label>
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" {...prefForm.register('browserPush')} />
+                <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1 text-sm hover:bg-muted/50">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 rounded border-input accent-primary"
+                    {...prefForm.register('browserPush')}
+                  />
                   <span>Browser push notifications</span>
                 </label>
 
@@ -374,12 +371,13 @@ export function SettingsPage() {
                     type="button"
                     variant="outline"
                     size="sm"
+                    className="w-full sm:w-auto"
                     onClick={() => {
                       void handleEnableBrowserPush();
                     }}
                   >
-                    <BellRing className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                    Register This Browser for Push
+                    <BellRing className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>Register This Browser for Push</span>
                   </Button>
                   {pushStatus && (
                     <p className="mt-1.5 text-xs text-muted-foreground">{pushStatus}</p>
@@ -388,7 +386,7 @@ export function SettingsPage() {
               </div>
 
               {prefError && (
-                <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive-text">
+                <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive-text">
                   {prefError}
                 </div>
               )}
@@ -399,7 +397,7 @@ export function SettingsPage() {
                 </div>
               )}
 
-              <Button type="submit" disabled={updatePrefs.isPending}>
+              <Button type="submit" className="w-full sm:w-auto" disabled={updatePrefs.isPending}>
                 {updatePrefs.isPending ? 'Saving...' : 'Save Preferences'}
               </Button>
             </form>
@@ -418,59 +416,47 @@ export function SettingsPage() {
           </CardHeader>
           <CardContent>
             <form onSubmit={pwdForm.handleSubmit(onSubmitPassword)} className="space-y-4">
-              <div>
-                <label className="mb-1 block text-xs font-medium" htmlFor="sec-cur-pwd">
-                  Current Password
-                </label>
+              <FormField
+                label="Current Password"
+                htmlFor="sec-cur-pwd"
+                error={pwdForm.formState.errors.currentPassword?.message}
+              >
                 <Input
                   id="sec-cur-pwd"
                   type="password"
                   autoComplete="current-password"
                   {...pwdForm.register('currentPassword')}
                 />
-                {pwdForm.formState.errors.currentPassword && (
-                  <p className="mt-1 text-xs text-destructive-text">
-                    {pwdForm.formState.errors.currentPassword.message}
-                  </p>
-                )}
-              </div>
+              </FormField>
 
-              <div>
-                <label className="mb-1 block text-xs font-medium" htmlFor="sec-new-pwd">
-                  New Password
-                </label>
+              <FormField
+                label="New Password"
+                htmlFor="sec-new-pwd"
+                error={pwdForm.formState.errors.newPassword?.message}
+              >
                 <Input
                   id="sec-new-pwd"
                   type="password"
                   autoComplete="new-password"
                   {...pwdForm.register('newPassword')}
                 />
-                {pwdForm.formState.errors.newPassword && (
-                  <p className="mt-1 text-xs text-destructive-text">
-                    {pwdForm.formState.errors.newPassword.message}
-                  </p>
-                )}
-              </div>
+              </FormField>
 
-              <div>
-                <label className="mb-1 block text-xs font-medium" htmlFor="sec-confirm-pwd">
-                  Confirm New Password
-                </label>
+              <FormField
+                label="Confirm New Password"
+                htmlFor="sec-confirm-pwd"
+                error={pwdForm.formState.errors.confirmPassword?.message}
+              >
                 <Input
                   id="sec-confirm-pwd"
                   type="password"
                   autoComplete="new-password"
                   {...pwdForm.register('confirmPassword')}
                 />
-                {pwdForm.formState.errors.confirmPassword && (
-                  <p className="mt-1 text-xs text-destructive-text">
-                    {pwdForm.formState.errors.confirmPassword.message}
-                  </p>
-                )}
-              </div>
+              </FormField>
 
               {pwdError && (
-                <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive-text">
+                <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive-text">
                   {pwdError}
                 </div>
               )}
@@ -481,7 +467,11 @@ export function SettingsPage() {
                 </div>
               )}
 
-              <Button type="submit" disabled={changePassword.isPending}>
+              <Button
+                type="submit"
+                className="w-full sm:w-auto"
+                disabled={changePassword.isPending}
+              >
                 {changePassword.isPending ? 'Updating...' : 'Update Password'}
               </Button>
             </form>

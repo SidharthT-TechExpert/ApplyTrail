@@ -4,6 +4,7 @@ import {
   DragOverlay,
   type DragStartEvent,
   PointerSensor,
+  TouchSensor,
   useDraggable,
   useDroppable,
   useSensor,
@@ -78,7 +79,7 @@ function KanbanCard({
         type="button"
         variant="ghost"
         size="sm"
-        className="h-7 w-full text-xs"
+        className="h-9 w-full text-xs sm:h-7"
         onClick={() => onChangeStatus(item)}
       >
         Move status
@@ -101,7 +102,7 @@ function KanbanColumn({
   return (
     <div
       ref={setNodeRef}
-      className={`flex w-72 shrink-0 flex-col rounded-lg border bg-muted/30 p-3 ${
+      className={`flex w-[82vw] max-w-xs shrink-0 snap-center flex-col rounded-xl border bg-muted/30 p-3 sm:w-72 sm:max-w-none ${
         isOver ? 'ring-2 ring-ring' : ''
       }`}
     >
@@ -136,7 +137,10 @@ export function KanbanBoardPage() {
     targetStatusId?: string;
   } | null>(null);
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }),
+  );
   const { data: statusesRaw, isLoading: statusesLoading } = useApplicationStatuses();
   const statuses = Array.isArray(statusesRaw) ? statusesRaw : [];
   const appsQuery = useApplicationsList({ archiveState: 'active', limit: 100 });
@@ -160,18 +164,18 @@ export function KanbanBoardPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight">Kanban Board</h2>
+          <h2 className="text-xl font-semibold tracking-tight">Kanban Board</h2>
           <p className="text-sm text-muted-foreground">
             Drag cards across columns or move statuses to record permanent history.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
           <Link
             to="/applications"
-            className="inline-flex h-9 items-center gap-2 rounded-md border bg-card px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border bg-card px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9"
           >
             <TableIcon className="h-4 w-4" aria-hidden="true" />
             <span>Table View</span>
@@ -197,7 +201,7 @@ export function KanbanBoardPage() {
           onDragEnd={handleDragEnd}
           onDragCancel={() => setActiveDragItem(null)}
         >
-          <div className="flex gap-4 overflow-x-auto pb-4">
+          <div className="flex snap-x snap-mandatory gap-3.5 overflow-x-auto pb-4 sm:gap-4">
             {statuses
               .filter((st) => st.isActive)
               .map((status) => (

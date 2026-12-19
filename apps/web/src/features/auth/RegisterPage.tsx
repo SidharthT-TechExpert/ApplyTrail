@@ -122,7 +122,7 @@ export function RegisterPage() {
                       type="text"
                       autoComplete="name"
                       placeholder="John Doe"
-                      className="h-10 rounded-lg pl-9"
+                      className="pl-9"
                       aria-invalid={Boolean(errors.fullName)}
                       aria-describedby={errors.fullName ? 'register-fullname-error' : undefined}
                       {...register('fullName')}
@@ -152,7 +152,7 @@ export function RegisterPage() {
                       type="email"
                       autoComplete="email"
                       placeholder="you@example.com"
-                      className="h-10 rounded-lg pl-9"
+                      className="pl-9"
                       aria-invalid={Boolean(errors.email)}
                       aria-describedby={errors.email ? 'register-email-error' : undefined}
                       {...register('email')}
@@ -182,7 +182,7 @@ export function RegisterPage() {
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="new-password"
                       placeholder="Minimum 12 characters"
-                      className="h-10 rounded-lg pl-9 pr-10"
+                      className="pl-9 pr-10"
                       aria-invalid={Boolean(errors.password)}
                       aria-describedby={errors.password ? 'register-password-error' : undefined}
                       {...register('password')}
@@ -224,7 +224,7 @@ export function RegisterPage() {
                       type={showConfirm ? 'text' : 'password'}
                       autoComplete="new-password"
                       placeholder="Re-enter password"
-                      className="h-10 rounded-lg pl-9 pr-10"
+                      className="pl-9 pr-10"
                       aria-invalid={Boolean(errors.confirmPassword)}
                       aria-describedby={
                         errors.confirmPassword ? 'register-confirm-password-error' : undefined
@@ -256,7 +256,8 @@ export function RegisterPage() {
 
                 <Button
                   type="submit"
-                  className="h-10 w-full rounded-lg font-medium shadow-sm"
+                  size="lg"
+                  className="w-full font-medium shadow-sm"
                   disabled={registerMutation.isPending}
                 >
                   {registerMutation.isPending ? 'Creating account...' : 'Create Account'}

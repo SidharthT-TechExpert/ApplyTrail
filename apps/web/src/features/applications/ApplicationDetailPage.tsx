@@ -131,7 +131,7 @@ export function ApplicationDetailPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
           <Button type="button" variant="outline" size="sm" onClick={() => setStatusOpen(true)}>
             Update Status
           </Button>
@@ -188,7 +188,7 @@ export function ApplicationDetailPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 border-b pb-2">
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto border-b px-1 pb-2">
         {(
           [
             ['overview', 'Overview'],
@@ -202,6 +202,7 @@ export function ApplicationDetailPage() {
             key={key}
             type="button"
             size="sm"
+            className="shrink-0"
             variant={activeTab === key ? 'default' : 'ghost'}
             onClick={() => setActiveTab(key)}
           >
@@ -257,26 +258,28 @@ export function ApplicationDetailPage() {
                 Application submission, status transition, and edits are tracked separately.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              <div className="flex justify-between gap-2">
-                <span className="text-muted-foreground">Applied Date</span>
+            <CardContent className="space-y-2.5 text-sm">
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-2">
+                <span className="text-xs text-muted-foreground sm:text-sm">Applied Date</span>
                 <span>{formatDateOnly(app.appliedAt, tz)}</span>
               </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-muted-foreground">Last Status Changed</span>
-                <span>
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-2">
+                <span className="text-xs text-muted-foreground sm:text-sm">
+                  Last Status Changed
+                </span>
+                <span className="sm:text-right">
                   {formatDateTime(app.statusChangedAt, tz)} (
                   {formatRelativeTime(app.statusChangedAt)})
                 </span>
               </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-muted-foreground">Last Updated</span>
-                <span>
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-2">
+                <span className="text-xs text-muted-foreground sm:text-sm">Last Updated</span>
+                <span className="sm:text-right">
                   {formatDateTime(app.updatedAt, tz)} ({formatRelativeTime(app.updatedAt)})
                 </span>
               </div>
-              <div className="flex justify-between gap-2">
-                <span className="text-muted-foreground">Created</span>
+              <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-2">
+                <span className="text-xs text-muted-foreground sm:text-sm">Created</span>
                 <span>{formatDateTime(app.createdAt, tz)}</span>
               </div>
             </CardContent>

@@ -19,6 +19,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Select } from '@/components/ui/select';
 import { useAuth } from '@/hooks/use-auth';
 import {
   useApplicationMutations,
@@ -27,16 +28,15 @@ import {
   useJobSources,
   useSavedViews,
 } from '@/hooks/use-applications';
+import { useIsMobile } from '@/hooks/use-media-query';
 import { ApiClientError } from '@/lib/api-client';
 import { formatDateOnly, formatDaysInStatus, formatRelativeTime } from '@/lib/date-utils';
 import { ApplicationFormModal } from './ApplicationFormModal';
 import { StatusUpdateDialog } from './StatusUpdateDialog';
 
-const SELECT_CLASS =
-  'flex h-9 w-full rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
-
 export function ApplicationsPage() {
   const { user } = useAuth();
+  const isMobile = useIsMobile();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlQuery = searchParams.get('q') ?? '';
   const [search, setSearch] = useState(urlQuery);
@@ -266,18 +266,18 @@ export function ApplicationsPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight">Job Applications</h2>
+          <h2 className="text-xl font-semibold tracking-tight">Job Applications</h2>
           <p className="text-sm text-muted-foreground">
             Track submitted applications, saved opportunities, and status transitions.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
           <Link
             to="/kanban"
-            className="inline-flex h-9 items-center gap-2 rounded-md border bg-card px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border bg-card px-3 text-sm font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:h-9"
           >
             <Kanban className="h-4 w-4" aria-hidden="true" />
             <span>Kanban</span>
@@ -342,8 +342,8 @@ export function ApplicationsPage() {
         </div>
       )}
 
-      <Card className="p-3">
-        <div className="grid gap-3 md:grid-cols-4">
+      <Card className="p-3.5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <SearchInput
             value={search}
             onChange={(val) => {
@@ -357,14 +357,13 @@ export function ApplicationsPage() {
             }}
           />
 
-          <select
+          <Select
             aria-label="Filter by status"
             value={statusId}
             onChange={(e) => {
               setStatusId(e.target.value);
               setPagination((prev) => ({ ...prev, pageIndex: 0 }));
             }}
-            className={SELECT_CLASS}
           >
             <option value="">All statuses</option>
             {statuses.map((st) => (
@@ -372,16 +371,15 @@ export function ApplicationsPage() {
                 {st.name}
               </option>
             ))}
-          </select>
+          </Select>
 
-          <select
+          <Select
             aria-label="Filter by job source"
             value={jobSourceId}
             onChange={(e) => {
               setJobSourceId(e.target.value);
               setPagination((prev) => ({ ...prev, pageIndex: 0 }));
             }}
-            className={SELECT_CLASS}
           >
             <option value="">All sources</option>
             {sources.map((src) => (
@@ -389,24 +387,24 @@ export function ApplicationsPage() {
                 {src.name}
               </option>
             ))}
-          </select>
+          </Select>
 
           <div className="flex items-center gap-2">
-            <select
+            <Select
               aria-label="Sort applications"
+              wrapperClassName="flex-1"
               value={`${activeSort.id}:${activeSort.desc ? 'desc' : 'asc'}`}
               onChange={(e) => {
                 const [by, order] = e.target.value.split(':');
                 setSorting([{ id: by ?? 'updatedAt', desc: order !== 'asc' }]);
                 setPagination((prev) => ({ ...prev, pageIndex: 0 }));
               }}
-              className="flex h-9 flex-1 rounded-md border border-input bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <option value="updatedAt:desc">Recently updated</option>
               <option value="appliedAt:desc">Newest applied</option>
               <option value="statusChangedAt:desc">Recent status change</option>
               <option value="priority:desc">Highest priority</option>
-            </select>
+            </Select>
 
             <Button
               type="button"
@@ -494,6 +492,95 @@ export function ApplicationsPage() {
             </Button>
           }
         />
+      ) : isMobile ? (
+        <div className="space-y-3">
+          {items.map((item) => (
+            <Card key={item.id} className="space-y-3 p-3.5">
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <CompanyAvatar name={item.company.name} className="h-9 w-9 shrink-0" />
+                  <div className="min-w-0">
+                    <Link
+                      to={`/applications/${item.id}`}
+                      className="block truncate text-sm font-semibold text-primary hover:underline"
+                    >
+                      {item.jobTitle}
+                    </Link>
+                    <p className="truncate text-xs font-medium text-foreground">
+                      {item.company.name}
+                    </p>
+                  </div>
+                </div>
+                <Badge variant="outline" className="shrink-0">
+                  {item.priority}
+                </Badge>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                <button
+                  type="button"
+                  onClick={() => setStatusDialogApp(item)}
+                  className="rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <ApplicationStatusBadge status={item.currentStatus} />
+                </button>
+                {item.location && <span>· {item.location}</span>}
+                {item.jobSource?.name && <span>· {item.jobSource.name}</span>}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2.5 text-xs text-muted-foreground">
+                <span>
+                  Applied {formatDateOnly(item.appliedAt, user?.timezone)} ·{' '}
+                  {formatRelativeTime(item.updatedAt)}
+                </span>
+                <div className="grid w-full grid-cols-2 gap-2 pt-1">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setStatusDialogApp(item)}
+                  >
+                    Status
+                  </Button>
+                  <Link
+                    to={`/applications/${item.id}`}
+                    className="inline-flex h-9 items-center justify-center rounded-lg border px-3 text-xs font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    View
+                  </Link>
+                </div>
+              </div>
+            </Card>
+          ))}
+
+          {meta && (
+            <div className="flex flex-col gap-2.5 rounded-xl border bg-card p-3 text-xs text-muted-foreground">
+              <span>
+                Page {meta.page} of {meta.totalPages} ({meta.total} total)
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={!table.getCanPreviousPage()}
+                  onClick={() => table.previousPage()}
+                >
+                  Previous
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={!table.getCanNextPage()}
+                  onClick={() => table.nextPage()}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
