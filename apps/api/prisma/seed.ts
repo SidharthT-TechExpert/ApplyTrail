@@ -71,21 +71,30 @@ async function seedSystemStatuses(): Promise<void> {
 
 async function main(): Promise<void> {
   const { email, password, timezone } = resolveBootstrapCredentials();
-  const passwordHash = await argon2.hash(password, { type: argon2.argon2id });
 
-  const owner = await prisma.user.upsert({
+  const existingOwner = await prisma.user.findUnique({
     where: { email },
-    update: {},
-    create: {
-      email,
-      fullName: 'Workspace Owner',
-      passwordHash,
-      role: UserRole.ADMIN,
-      accountStatus: AccountStatus.ACTIVE,
-      timezone,
-    },
     select: { id: true, email: true, role: true },
   });
+
+  const owner =
+    existingOwner ??
+    (await prisma.user.create({
+      data: {
+        email,
+        fullName: 'Workspace Owner',
+        passwordHash: await argon2.hash(password, {
+          type: argon2.argon2id,
+          memoryCost: 19456,
+          timeCost: 2,
+          parallelism: 1,
+        }),
+        role: UserRole.ADMIN,
+        accountStatus: AccountStatus.ACTIVE,
+        timezone,
+      },
+      select: { id: true, email: true, role: true },
+    }));
 
   await prisma.userPreference.upsert({
     where: { userId: owner.id },

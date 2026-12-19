@@ -113,7 +113,12 @@ export class AuthService {
       throw new ConflictException('An account with this email already exists');
     }
 
-    const passwordHash = await argon2.hash(dto.password, { type: argon2.argon2id });
+    const passwordHash = await argon2.hash(dto.password, {
+      type: argon2.argon2id,
+      memoryCost: 19456,
+      timeCost: 2,
+      parallelism: 1,
+    });
 
     let createdUser: {
       id: string;
@@ -445,7 +450,12 @@ export class AuthService {
       throw new UnauthorizedException('Current password is incorrect');
     }
 
-    const newHash = await argon2.hash(dto.newPassword, { type: argon2.argon2id });
+    const newHash = await argon2.hash(dto.newPassword, {
+      type: argon2.argon2id,
+      memoryCost: 19456,
+      timeCost: 2,
+      parallelism: 1,
+    });
     const updated = await this.prisma.user.update({
       where: { id: actor.id },
       data: {
