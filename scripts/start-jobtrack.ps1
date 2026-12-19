@@ -95,16 +95,69 @@ function Ensure-DockerReady {
   throw 'Timed out waiting for Docker Desktop daemon to become ready.'
 }
 
+function Test-PostgresHostReachable {
+  param([string]$DatabaseUrl)
+  if (-not ($DatabaseUrl -match '@(localhost|127\.0\.0\.1):(\d+)')) {
+    return $true
+  }
+  $port = [int]$Matches[2]
+  try {
+    $client = New-Object System.Net.Sockets.TcpClient
+    $async = $client.BeginConnect('127.0.0.1', $port, $null, $null)
+    if (-not $async.AsyncWaitHandle.WaitOne(2000, $false)) {
+      $client.Close()
+      return $false
+    }
+    $client.EndConnect($async)
+    $stream = $client.GetStream()
+    $stream.ReadTimeout = 2000
+    # PostgreSQL SSLRequest packet catches half-open Windows Docker loopback relays immediately.
+    $sslReq = [byte[]](0, 0, 0, 8, 4, 210, 22, 47)
+    $stream.Write($sslReq, 0, $sslReq.Length)
+    $resp = $stream.ReadByte()
+    $client.Close()
+    return ($resp -eq [int][char]'N' -or $resp -eq [int][char]'S')
+  } catch {
+    return $false
+  }
+}
+
+function Ensure-LocalInfraReady {
+  param([string]$DatabaseUrl)
+  Write-Host '[infra] Starting PostgreSQL and Redis containers...'
+  docker compose -f infra/docker-compose.yml up -d --wait postgres redis
+  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  if (-not (Test-PostgresHostReachable -DatabaseUrl $DatabaseUrl)) {
+    Write-Host '[infra] Detected stale Docker loopback forward on port 5432; recreating postgres and redis...'
+    docker compose -f infra/docker-compose.yml up -d --force-recreate --wait postgres redis
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  }
+}
+
 function Wait-HttpOk {
   param([string]$Url, [int]$MaxAttempts = 45)
+  $probeUrl = $Url -replace '://localhost(?=[:/]|$)', '://127.0.0.1'
   for ($i = 0; $i -lt $MaxAttempts; $i++) {
+    $response = $null
     try {
-      $res = Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 2
-      if ($res.StatusCode -ge 200 -and $res.StatusCode -lt 400) {
+      $request = [System.Net.HttpWebRequest]::Create($probeUrl)
+      $request.Method = 'GET'
+      $request.Proxy = $null
+      $request.Timeout = 2000
+      $request.ReadWriteTimeout = 2000
+      $request.KeepAlive = $false
+      $response = $request.GetResponse()
+      $statusCode = [int]$response.StatusCode
+      if ($statusCode -ge 200 -and $statusCode -lt 400) {
         return $true
       }
     } catch {
       Start-Sleep -Seconds 2
+    } finally {
+      if ($response) {
+        $response.Dispose()
+      }
     }
   }
   return $false
@@ -120,29 +173,36 @@ if (-not (Test-Path (Join-Path $RepoRoot 'node_modules'))) {
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
-Write-Host '[infra] Starting PostgreSQL and Redis containers...'
-docker compose -f infra/docker-compose.yml up -d --wait
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+Ensure-LocalInfraReady -DatabaseUrl ([string]$envMap['DATABASE_URL'])
 
-Write-Host '[db] Generating Prisma client and applying schema...'
-pnpm db:generate
-if ($LASTEXITCODE -ne 0) {
-  Start-Sleep -Seconds 2
-  pnpm db:generate
+$apiDir = Join-Path $RepoRoot 'apps/api'
+$prismaBin = Join-Path $apiDir 'node_modules/.bin/prisma.cmd'
+$tsxBin = Join-Path $apiDir 'node_modules/.bin/tsx.cmd'
+$schemaFile = Join-Path $apiDir 'prisma/schema.prisma'
+$generatedClient = (& node -e "try{console.log(require.resolve('.prisma/client/index.d.ts',{paths:[process.argv[1]]}))}catch{}" $apiDir 2>$null)
+
+Write-Host '[db] Syncing Prisma client, schema, and owner seed...'
+Push-Location $apiDir
+try {
+  $needsGenerate = (-not $generatedClient) -or (-not (Test-Path $generatedClient)) -or ((Get-Item $schemaFile).LastWriteTimeUtc -gt (Get-Item $generatedClient).LastWriteTimeUtc)
+  if ($needsGenerate) {
+    & $prismaBin generate
+    if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+  }
+
+  $migrationsDir = Join-Path $apiDir 'prisma/migrations'
+  if (Test-Path $migrationsDir) {
+    & $prismaBin migrate deploy
+  } else {
+    & $prismaBin db push --skip-generate
+  }
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-}
 
-$migrationsDir = Join-Path $RepoRoot 'apps/api/prisma/migrations'
-if (Test-Path $migrationsDir) {
-  pnpm --filter @jobtrack/api exec prisma migrate deploy
-} else {
-  pnpm --filter @jobtrack/api exec prisma db push
+  & $tsxBin 'prisma/seed.ts'
+  if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+} finally {
+  Pop-Location
 }
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-Write-Host '[db] Seeding owner account and defaults...'
-pnpm db:seed
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 if ($Mode -eq 'docker') {
   if ($envMap['DATABASE_URL'] -and ($envMap['DATABASE_URL'] -notmatch '@localhost:5432')) {
@@ -154,11 +214,14 @@ if ($Mode -eq 'docker') {
   }
 
   Write-Host '[docker] Building and starting api, worker, and web containers...'
-  docker compose -f infra/docker-compose.yml --profile app up -d --build
+  docker compose -f infra/docker-compose.yml --profile app up -d --build --no-deps --force-recreate api worker web
   if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-  $null = Wait-HttpOk -Url 'http://localhost:3001/api/v1/health'
-  $null = Wait-HttpOk -Url 'http://localhost:8080'
+  $apiOk = Wait-HttpOk -Url 'http://localhost:8080/api/v1/health'
+  $webOk = Wait-HttpOk -Url 'http://localhost:8080'
+  if (-not ($apiOk -and $webOk)) {
+    throw 'Containers started, but http://localhost:8080/api/v1/health did not become ready in time.'
+  }
   $targetUrl = 'http://localhost:8080'
 } else {
   Write-Host '[dev] Starting API, Worker, and Web dev servers in separate windows...'
@@ -171,7 +234,7 @@ if ($Mode -eq 'docker') {
   $targetUrl = 'http://localhost:5173'
 }
 
-Write-Host "[ready] JobTrack is running at $targetUrl (API health: http://localhost:3001/api/v1/health)"
+Write-Host "[ready] ApplyTrail is running at $targetUrl (API health: $targetUrl/api/v1/health)"
 Write-Host "[auth] Sign in using BOOTSTRAP_ADMIN_EMAIL / BOOTSTRAP_ADMIN_PASSWORD configured in .env ($($envMap['BOOTSTRAP_ADMIN_EMAIL']))"
 
 if (-not $NoBrowser) {
